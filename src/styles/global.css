@@ -320,6 +320,13 @@ img {
   transform: none;
 }
 
+/* 同一时间只亮一个：鼠标移到别的数字上时，先前点过（仍有焦点）的那个收起 */
+:has(> .sourced:hover) > .sourced:not(:hover) .src {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-3px);
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
