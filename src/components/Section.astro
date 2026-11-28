@@ -6,12 +6,14 @@ interface Props {
   lead?: string;
   id?: string;
   wide?: boolean;
+  /** 标题放上面、内容占满整行：给需要宽度的大图（主页的自我介绍） */
+  full?: boolean;
 }
 
-const { no, title, lead, id, wide = false } = Astro.props;
+const { no, title, lead, id, wide = false, full = false } = Astro.props;
 ---
 
-<section class={`wrap rail ${wide ? 'wide' : ''}`} id={id}>
+<section class={`wrap rail ${wide ? 'wide' : ''} ${full ? 'full' : ''}`} id={id}>
   <header class="rail-head">
     <div class="sticky">
       {no && <span class="no">{no}</span>}
@@ -70,6 +72,19 @@ const { no, title, lead, id, wide = false } = Astro.props;
 
   .wide {
     grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+  }
+
+  .full {
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(16px, 2vw, 28px);
+  }
+
+  .full .sticky {
+    position: static;
+  }
+
+  .full .lead {
+    max-width: 36em;
   }
 
   @media (max-width: 860px) {

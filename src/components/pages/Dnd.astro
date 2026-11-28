@@ -142,6 +142,20 @@ const toc = ids.map((id, i) => ({ id, label: d.toc[i] }));
           <p class="fine">{d.usageSource}</p>
         </Fragment>
         <Fragment slot="p1">
+          <dl class="tiles three">
+            {
+              d.surveyStats.map((s) => (
+                <div>
+                  <dd>{s.v}</dd>
+                  <dt>{s.k}</dt>
+                </div>
+              ))
+            }
+          </dl>
+          <ul class="quotes">{d.surveyQuotes.map((q) => <li>「{q}」</li>)}</ul>
+          <p class="fine">{d.surveySource}</p>
+        </Fragment>
+        <Fragment slot="p2">
           <dl class="tiles">
             {
               d.feedbackStats.map((s) => (
@@ -157,7 +171,7 @@ const toc = ids.map((id, i) => ({ id, label: d.toc[i] }));
           </div>
           <p class="fine">{d.feedbackNote}</p>
         </Fragment>
-        <Fragment slot="p2">
+        <Fragment slot="p3">
           <dl class="tiles three">
             {
               d.contentStats.map((s) => (
@@ -305,6 +319,26 @@ const toc = ids.map((id, i) => ({ id, label: d.toc[i] }));
     color: var(--ink-3);
   }
 
+  .quotes {
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .quotes li {
+    padding: 14px 16px;
+    border-left: 3px solid var(--accent);
+    background: var(--accent-soft);
+    border-radius: var(--r-sm);
+    font-family: var(--serif);
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+
   .aside-note {
     margin: 24px 0 0;
     padding: 14px 16px;
@@ -325,7 +359,7 @@ const toc = ids.map((id, i) => ({ id, label: d.toc[i] }));
   .day li {
     position: relative;
     display: grid;
-    grid-template-columns: 56px 64px minmax(0, 1fr);
+    grid-template-columns: 92px 56px minmax(0, 1fr);
     gap: 8px;
     padding: 9px 0;
     font-size: 15px;
@@ -489,6 +523,9 @@ const toc = ids.map((id, i) => ({ id, label: d.toc[i] }));
     .tiles.three {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+    .quotes {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   @media (max-width: 520px) {
@@ -496,8 +533,11 @@ const toc = ids.map((id, i) => ({ id, label: d.toc[i] }));
       grid-template-columns: minmax(0, 1fr);
     }
     .day li {
-      grid-template-columns: 48px 56px minmax(0, 1fr);
+      grid-template-columns: 50px minmax(0, 1fr);
       font-size: 14px;
+    }
+    .day time {
+      grid-column: 1 / -1;
     }
   }
 </style>
