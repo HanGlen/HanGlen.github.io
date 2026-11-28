@@ -12,7 +12,7 @@ export const en: Content = {
     sub: 'I built a tabletop RPG mini program with 15.2k users to date, and AI has written its code from the first line. Today a crew of AI agents (Claude, Codex, Cursor and more) runs it on 8 scheduled shifts; I bring ideas, approve plans and ship releases.',
     proof: [
       { v: '1,839', k: 'PRs written and merged by AI', src: 'Merge log of the mini program dev branch, Jun 17 to Nov 18' },
-      { v: '24 / day', k: 'merged on average, last 30 days', src: 'dev branch merge log: 705 from Oct 20 to Nov 18' },
+      { v: '808', k: 'PRs merged in the busiest 30 days', src: 'dev branch merge log: Oct 12 to Nov 10, 27 a day on average' },
       { v: '8', k: 'scheduled AI shifts', src: 'The 7 jobs in the mini program’s routine table, plus the business-analytics patrol' },
       { v: '2.5 h', k: 'from player feedback to merged fix', src: 'Issue #2593 filed 08:50, PR #2598 merged 11:21' },
     ],

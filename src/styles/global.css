@@ -38,6 +38,7 @@
   --text: 680px;
   --gutter: clamp(16px, 4vw, 40px);
   --gap: clamp(72px, 10vw, 136px);
+  --pad-card: clamp(20px, 2vw, 30px);
   --r: 14px;
   --r-sm: 8px;
   --r-pill: 999px;
@@ -318,6 +319,13 @@ img {
   opacity: 1;
   visibility: visible;
   transform: none;
+}
+
+/* 同一时间只亮一个：鼠标移到别的数字上时，先前点过（仍有焦点）的那个收起 */
+:has(> .sourced:hover) > .sourced:not(:hover) .src {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-3px);
 }
 
 .sr-only {

@@ -172,6 +172,33 @@ const pct = (v: number, of: number) => `${(v / of) * 100}%`;
     align-items: stretch;
   }
 
+  /* 主页里的卡片按网页字号，不用投影用的大字 */
+  .me.embed .card {
+    padding: var(--pad-card);
+  }
+  .me.embed .name {
+    font-size: clamp(30px, 2.6vw, 42px);
+  }
+  .me.embed .role,
+  .me.embed .legend ul {
+    font-size: 15px;
+  }
+  .me.embed h3 {
+    font-size: clamp(24px, 2vw, 32px);
+  }
+  .me.embed .line {
+    font-size: 16px;
+    line-height: 1.65;
+  }
+  .me.embed .stat b {
+    font-size: clamp(30px, 2.6vw, 42px);
+  }
+  .me.embed .tag,
+  .me.embed .stat span,
+  .me.embed .steps li {
+    font-size: 13.5px;
+  }
+
   .head {
     display: grid;
     grid-template-columns: auto auto 1fr;
