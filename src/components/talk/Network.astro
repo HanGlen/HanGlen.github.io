@@ -174,7 +174,7 @@ const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 
   /* 主页里的卡片按网页字号，不用投影用的大字 */
   .me.embed .card {
-    padding: clamp(20px, 2vw, 30px);
+    padding: var(--pad-card);
   }
   .me.embed .name {
     font-size: clamp(30px, 2.6vw, 42px);
