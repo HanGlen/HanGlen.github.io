@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import type { Content } from '../../i18n/zh';
+import { rich } from '../../lib/rich';
 
 interface Props {
   t: Content;
@@ -20,7 +21,7 @@ const n = t.now;
         n.items.map((it) => (
           <li class="reveal">
             <span class="tag">{it.tag}</span>
-            <p>{it.text}</p>
+            <p set:html={rich(it.text)} />
           </li>
         ))
       }

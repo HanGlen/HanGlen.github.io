@@ -4,6 +4,7 @@ import Base from '../../layouts/Base.astro';
 import Section from '../Section.astro';
 import PrField from '../PrField.astro';
 import Ecg from '../Ecg.astro';
+import Network from '../talk/Network.astro';
 import type { Content } from '../../i18n/zh';
 
 interface Props {
@@ -44,7 +45,25 @@ const split = (v: string) => {
     </dl>
   </section>
 
-  <Section no="01" title={h.workTitle} lead={h.workLead} id="work" wide>
+  <section class="wrap talk-wrap">
+    <a class="card talk spot reveal" href={h.talk.href} hreflang={zh ? undefined : 'zh-CN'}>
+      <img src={h.talk.img} alt={h.talk.imgAlt} loading="lazy" width="1600" height="900" />
+      <div class="txt">
+        <p class="eyebrow">{h.talk.eyebrow}</p>
+        <h3>{h.talk.title}</h3>
+        <p class="muted">{h.talk.sub}</p>
+        <span class="more">{h.talk.cta} <i>→</i></span>
+      </div>
+    </a>
+  </section>
+
+  <Section no="01" title={h.meTitle} lead={h.meLead} id="me" full>
+    <div class="reveal">
+      <Network me={h.me} embed />
+    </div>
+  </Section>
+
+  <Section no="02" title={h.workTitle} lead={h.workLead} id="work" wide>
     <div class="bento">
       <a class="card lead spot reveal" href={`${base}/work/${dnd.slug}/`} data-tilt>
         <div class="txt">
@@ -96,7 +115,7 @@ const split = (v: string) => {
     </div>
   </Section>
 
-  <Section no="02" title={h.notesTitle}>
+  <Section no="03" title={h.notesTitle}>
     <ul class="notes reveal">
       {
         notes.map((n) => (
@@ -145,6 +164,39 @@ const split = (v: string) => {
     margin-top: 6px;
     font-size: 13.5px;
     color: var(--ink-3);
+  }
+
+  /* —— 最新分享：首屏下面第一张大卡 —— */
+  .talk-wrap {
+    margin-top: clamp(40px, 6vw, 72px);
+  }
+
+  .card.talk {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: center;
+    border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+  }
+
+  .talk img {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-right: 1px solid var(--line);
+    transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .talk:hover img {
+    transform: scale(1.03);
+  }
+
+  .talk .txt {
+    padding: clamp(22px, 3vw, 40px);
+  }
+
+  .talk .eyebrow {
+    color: var(--accent-ink);
   }
 
   /* —— 作品：按分量排版 —— */
@@ -402,6 +454,13 @@ const split = (v: string) => {
     }
     .bento {
       grid-template-columns: minmax(0, 1fr);
+    }
+    .card.talk {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .talk img {
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
     }
     .lead,
     .sig {

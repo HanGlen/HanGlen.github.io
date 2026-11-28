@@ -6,7 +6,15 @@
  */
 import { talk } from '../../i18n/talk';
 
-const m = talk.me;
+interface Props {
+  /** 文案，默认用演讲的；主页英文版传自己的 */
+  me?: typeof talk.me;
+  /** 嵌进普通页面（主页）：不当幻灯片，标题交给外面的 Section */
+  embed?: boolean;
+}
+
+const { me = talk.me, embed = false } = Astro.props;
+const m = me;
 const nodes = m.nodes;
 const C = { x: 480, y: 370 };
 const pos = (id: string) => (id === 'center' ? C : nodes.find((n) => n.id === id)!);
@@ -14,11 +22,23 @@ const edges = nodes.flatMap((n) => (n.links ?? ['center']).map((to) => ({ id: n.
 const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 ---
 
-<section class="slide me" data-slide data-notes={m.notes} aria-labelledby="me-title" data-network>
-  <header class="head">
-    <p class="no">{m.no}</p>
-    <h2 id="me-title">{m.title}</h2>
-  </header>
+<section
+  class:list={['me', embed ? 'embed' : 'slide']}
+  data-slide={embed ? undefined : ''}
+  data-notes={embed ? undefined : m.notes}
+  aria-labelledby={embed ? undefined : 'me-title'}
+  aria-label={embed ? m.title : undefined}
+  data-network
+  data-embed={embed ? '' : undefined}
+>
+  {
+    !embed && (
+      <header class="head">
+        <p class="no">{m.no}</p>
+        <h2 id="me-title">{m.title}</h2>
+      </header>
+    )
+  }
 
   <div class="body t-body">
     <div class="graph">
@@ -137,6 +157,19 @@ const pct = (v: number, of: number) => `${(v / of) * 100}%`;
     --work: var(--cat-blue);
     --trpg: var(--accent);
     --partner: var(--ok);
+  }
+
+  /* 主页里：不占满一屏，给一个固定高度 */
+  .me.embed {
+    padding: 0;
+  }
+
+  .me.embed .body {
+    flex: none;
+    height: clamp(540px, 74vh, 760px);
+    grid-template-columns: minmax(0, 1.8fr) minmax(320px, 1fr);
+    grid-template-rows: 100%;
+    align-items: stretch;
   }
 
   .head {
@@ -706,6 +739,16 @@ const pct = (v: number, of: number) => `${(v / of) * 100}%`;
       height: auto;
       container-type: inline-size;
     }
+    .me.embed .body {
+      height: auto;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+      align-items: start;
+    }
+    /* 主页窄屏：靠边的点的字可能多出几像素，裁掉，不让页面横向滚动 */
+    .me.embed {
+      overflow-x: clip;
+    }
     .stage {
       width: 100%;
     }
@@ -754,9 +797,11 @@ const pct = (v: number, of: number) => `${(v / of) * 100}%`;
       n.addEventListener('click', () => show(i));
     });
 
-    // 这一页在台上时，← → 依次讲下一个点
-    document.addEventListener('keydown', (e) => {
-      if (!root.classList.contains('is-current')) return;
+    // 这一页在台上时（主页里：焦点在图里时），← → 依次讲下一个点
+    const embed = root.hasAttribute('data-embed');
+    (embed ? root : document).addEventListener('keydown', (ev) => {
+      const e = ev as KeyboardEvent;
+      if (!embed && !root.classList.contains('is-current')) return;
       if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
       e.preventDefault();
       const next = cur < 0 ? (e.key === 'ArrowRight' ? 0 : nodes.length - 1) : (cur + (e.key === 'ArrowRight' ? 1 : -1) + nodes.length) % nodes.length;
