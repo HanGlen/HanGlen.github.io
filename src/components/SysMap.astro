@@ -87,6 +87,7 @@ const pos = Object.fromEntries(nodes.map((n) => [n.id, n]));
 <style>
   .sysmap {
     margin-top: 28px;
+    container-type: inline-size;
   }
 
   .canvas {
@@ -260,7 +261,8 @@ const pos = Object.fromEntries(nodes.map((n) => [n.id, n]));
     color: var(--ink-3);
   }
 
-  @media (max-width: 700px) {
+  /* 按图本身的宽度切换：分栏里变窄时也改竖排，不让边上的方块被裁掉 */
+  @container (max-width: 640px) {
     .canvas {
       aspect-ratio: auto;
       display: grid;

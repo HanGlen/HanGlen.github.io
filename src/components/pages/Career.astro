@@ -65,9 +65,9 @@ const link = (h: string) => (h.startsWith('/') ? `${base}${h}` : h);
                 <p>{m}</p>
               ))}
               {'bars' in w && w.bars && (
-                <div class="bars" role="img" aria-label={w.bars.map((b) => `${b.k} ${b.t}`).join('，')}>
-                  {w.bars.map((b) => (
-                    <div class="bar">
+                <div class="bars" data-bars role="group" aria-label={w.k}>
+                  {w.bars.map((b, j) => (
+                    <div class="bar" tabindex={j === 0 ? 0 : -1} data-say={`${b.k}：${b.t}`} aria-label={`${b.k}：${b.t}`}>
                       <span class="bk">{b.k}</span>
                       <span class="track-b">
                         <span class="fill" style={`--w: ${b.v * 10}%`} />
@@ -75,6 +75,7 @@ const link = (h: string) => (h.startsWith('/') ? `${base}${h}` : h);
                       <span class="bt serif">{b.t}</span>
                     </div>
                   ))}
+                  <p class="bsay" aria-live="polite">{`${w.bars[0].k}：${w.bars[0].t}`}</p>
                 </div>
               )}
               {'chips' in w && w.chips && (
@@ -323,6 +324,25 @@ const link = (h: string) => (h.startsWith('/') ? `${base}${h}` : h);
     align-items: center;
   }
 
+  .bar {
+    padding: 4px 6px;
+    margin: 0 -6px;
+    border-radius: var(--r-sm);
+    cursor: default;
+    transition: background 0.2s;
+  }
+
+  .bar:hover,
+  .bar.on {
+    background: var(--accent-soft);
+  }
+
+  .bsay {
+    margin: 2px 0 0 !important;
+    font-size: 13px !important;
+    color: var(--ink-3) !important;
+  }
+
   .bk {
     font-size: 13px;
     color: var(--ink-3);
@@ -436,3 +456,29 @@ const link = (h: string) => (h.startsWith('/') ? `${base}${h}` : h);
     }
   }
 </style>
+
+<script>
+  // 对比条：悬停、聚焦或方向键读出每一条
+  document.querySelectorAll<HTMLElement>('[data-bars]').forEach((root) => {
+    const bars = [...root.querySelectorAll<HTMLElement>('.bar')];
+    const out = root.querySelector<HTMLElement>('.bsay')!;
+    const show = (i: number, focus = false) => {
+      bars.forEach((b, j) => {
+        b.classList.toggle('on', i === j);
+        b.tabIndex = i === j ? 0 : -1;
+      });
+      out.textContent = bars[i].dataset.say || '';
+      if (focus) bars[i].focus();
+    };
+    bars.forEach((b, i) => {
+      b.addEventListener('mouseenter', () => show(i));
+      b.addEventListener('focus', () => show(i));
+      b.addEventListener('keydown', (ev) => {
+        const step = ev.key === 'ArrowRight' || ev.key === 'ArrowDown' ? 1 : ev.key === 'ArrowLeft' || ev.key === 'ArrowUp' ? -1 : 0;
+        if (!step) return;
+        ev.preventDefault();
+        show((i + step + bars.length) % bars.length, true);
+      });
+    });
+  });
+</script>
