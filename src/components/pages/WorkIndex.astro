@@ -1,0 +1,378 @@
+---
+import Base from '../../layouts/Base.astro';
+import type { Content } from '../../i18n/zh';
+
+interface Props {
+  t: Content;
+}
+
+const { t } = Astro.props;
+const w = t.workIndex;
+const base = t.lang === 'zh' ? '' : '/en';
+const career = t.career;
+const link = (h: string) => (h.startsWith('/') ? `${base}${h}` : h);
+---
+
+<Base lang={t.lang} title={w.title} description={w.description}>
+  <header class="wrap head">
+    <p class="eyebrow">{w.eyebrow}</p>
+    <h1 class="h-display">{w.heading.split('\n').map((l) => <span class="ln">{l}</span>)}</h1>
+    <p class="lead muted">{w.lead}</p>
+  </header>
+
+  <ol class="wrap list">
+    {
+      t.work.map((p, i) => (
+        <li class="reveal">
+          <a class={`row spot v-${p.slug}`} href={`${base}/work/${p.slug}/`}>
+            <span class="no">{String(i + 1).padStart(2, '0')}</span>
+            <div class="txt">
+              <p class="eyebrow">{p.kind}</p>
+              <h2 class="serif nm">{p.name}</h2>
+              <p class="muted ln2">{p.line}</p>
+              <p class="stat">{p.stat}</p>
+              <span class="go">
+                {w.open} <i aria-hidden="true">→</i>
+              </span>
+            </div>
+            <div class="vis" aria-hidden="true">
+              {p.slug === 'career' && (
+                <ol class="mini-track">
+                  {career.track.map((s, j) => (
+                    <li style={`--i: ${j}`}>
+                      <span class="d" />
+                      <span class="h serif">{s.how}</span>
+                      <span class="o">{s.org}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {p.slug === 'dnd' && (
+                <div class="phones">
+                  <img src={p.shot} alt="" loading="lazy" width="455" height="983" />
+                  <img src={p.shot2} alt="" loading="lazy" width="455" height="983" />
+                </div>
+              )}
+              {(p.slug === 'gschool' || p.slug === 'signal') && (
+                <div class="frame">
+                  <img src={p.shot} alt="" loading="lazy" />
+                </div>
+              )}
+            </div>
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+
+  <section class="wrap extra reveal">
+    <h2 class="h-section">{w.extraTitle}</h2>
+    <ul>
+      {
+        w.extra.map((x) => (
+          <li>
+            {x.href ? (
+              <a class="xk serif link" href={link(x.href)}>
+                {x.k}
+              </a>
+            ) : (
+              <span class="xk serif">{x.k}</span>
+            )}
+            <span class="xv muted">{x.v}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</Base>
+
+<style>
+  .head {
+    padding-top: clamp(56px, 9vw, 120px);
+    padding-bottom: clamp(32px, 5vw, 56px);
+  }
+
+  .head h1 {
+    margin-top: 14px;
+  }
+
+  .ln {
+    display: block;
+  }
+
+  .lead {
+    max-width: 34em;
+    margin: 18px 0 0;
+    font-size: 17px;
+  }
+
+  .list {
+    margin: 0 auto;
+    list-style: none;
+    display: grid;
+    gap: 18px;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1.05fr);
+    gap: clamp(16px, 3vw, 40px);
+    align-items: center;
+    min-height: 340px;
+    padding: clamp(24px, 3vw, 40px);
+    border-radius: calc(var(--r) * 1.4);
+    border: 1px solid var(--line);
+    background: var(--card);
+    overflow: hidden;
+    transition:
+      transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1),
+      box-shadow 0.4s,
+      border-color 0.3s;
+  }
+
+  .row:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow);
+    border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+
+  .no {
+    align-self: start;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--accent-ink);
+  }
+
+  .txt {
+    display: grid;
+    gap: 10px;
+    align-content: center;
+  }
+
+  .nm {
+    margin: 0;
+    font-size: clamp(30px, 4vw, 46px);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+
+  .ln2 {
+    margin: 0;
+    font-size: 15.5px;
+  }
+
+  .stat {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--accent-ink);
+  }
+
+  .go {
+    margin-top: 4px;
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+
+  .go i {
+    display: inline-block;
+    font-style: normal;
+    color: var(--accent);
+    transition: transform 0.3s;
+  }
+
+  .row:hover .go i {
+    transform: translateX(4px);
+  }
+
+  .vis {
+    position: relative;
+    align-self: stretch;
+    display: grid;
+    place-items: center;
+    min-height: 260px;
+  }
+
+  .phones {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 300px;
+  }
+
+  .phones img {
+    position: absolute;
+    width: 42%;
+    border-radius: 22px;
+    border: 6px solid #1c1a17;
+    box-shadow: var(--shadow-drop);
+    transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .phones img:first-child {
+    left: 10%;
+    top: 4%;
+    transform: rotate(-5deg);
+  }
+
+  .phones img:last-child {
+    right: 10%;
+    top: 14%;
+    transform: rotate(4deg);
+  }
+
+  .row:hover .phones img:first-child {
+    transform: rotate(-8deg) translate(-8px, -6px);
+  }
+
+  .row:hover .phones img:last-child {
+    transform: rotate(7deg) translate(8px, -10px);
+  }
+
+  .frame {
+    width: 108%;
+    margin-right: -16%;
+    border-radius: var(--r);
+    border: 1px solid var(--line);
+    overflow: hidden;
+    box-shadow: var(--shadow-drop);
+    transform: perspective(1200px) rotateY(-10deg) rotateX(3deg);
+    transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .row:hover .frame {
+    transform: perspective(1200px) rotateY(-4deg) rotateX(1deg) translateY(-4px);
+  }
+
+  .frame img {
+    width: 100%;
+    height: auto;
+  }
+
+  .mini-track {
+    position: relative;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 22px;
+    width: 100%;
+  }
+
+  .mini-track li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    column-gap: 16px;
+    align-items: baseline;
+  }
+
+  .mini-track li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 6px;
+    top: 22px;
+    bottom: -26px;
+    width: 2px;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) calc(var(--i) * 50%), var(--ink-3)), color-mix(in srgb, var(--accent) calc((var(--i) + 1) * 50%), var(--ink-3)));
+  }
+
+  .d {
+    grid-row: span 2;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--accent) calc(var(--i) * 50%), var(--ink-3));
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) calc(var(--i) * 12%), transparent);
+  }
+
+  .h {
+    font-size: clamp(24px, 2.8vw, 34px);
+    font-weight: 600;
+    line-height: 1.1;
+    color: color-mix(in srgb, var(--accent-ink) calc(var(--i) * 50%), var(--ink));
+    transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+    transition-delay: calc(var(--i) * 60ms);
+  }
+
+  .row:hover .h {
+    transform: translateX(6px);
+  }
+
+  .o {
+    grid-column: 2;
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+
+  .extra {
+    margin-top: var(--gap);
+  }
+
+  .extra ul {
+    margin: 20px 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+
+  .extra li {
+    display: grid;
+    grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+    gap: 16px;
+    align-items: baseline;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .xk {
+    justify-self: start;
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .xv {
+    font-size: 15px;
+  }
+
+  @media (max-width: 860px) {
+    .row {
+      grid-template-columns: minmax(0, 1fr);
+      min-height: 0;
+    }
+    .vis {
+      min-height: 0;
+    }
+    .phones {
+      min-height: 0;
+      height: auto;
+      aspect-ratio: 5 / 4;
+    }
+    .frame {
+      width: 100%;
+      margin: 0;
+      transform: none;
+    }
+    .row:hover .frame {
+      transform: none;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .extra li {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 4px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .row,
+    .phones img,
+    .frame,
+    .h {
+      transition: none;
+    }
+  }
+</style>

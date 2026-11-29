@@ -1,0 +1,176 @@
+---
+/**
+ * 混淆矩阵：每格颜色深浅按它占这一行（实际类别）的比例。
+ * 悬停、聚焦或方向键读出这一格是多少个、占多少。
+ */
+interface Props {
+  rows: string[];
+  cols: string[];
+  v: number[][];
+  /** 读数模板：{r} {c} {n} {p} */
+  cell: string;
+  id: string;
+  label: string;
+}
+
+const { rows, cols, v, cell, id, label } = Astro.props;
+const pct = (r: number, c: number) => v[r][c] / v[r].reduce((a, b) => a + b, 0);
+const fmt = (x: number) => `${(x * 100).toFixed(1)}%`;
+const say = (r: number, c: number) =>
+  cell.replace('{r}', rows[r]).replace('{c}', cols[c]).replace('{n}', v[r][c].toLocaleString('en-US')).replace('{p}', fmt(pct(r, c)));
+---
+
+<div class="cm" data-cm={id}>
+  <div class="grid" role="group" aria-label={label}>
+    <span class="corner" aria-hidden="true"></span>
+    {cols.map((c) => <span class="ch" aria-hidden="true">{c}</span>)}
+    {
+      rows.map((r, ri) => (
+        <>
+          <span class="rh" aria-hidden="true">{r}</span>
+          {cols.map((_, ci) => (
+            <button
+              type="button"
+              class={`c ${ri === ci ? 'hit' : 'miss'}`}
+              style={`--p: ${pct(ri, ci)}`}
+              data-r={ri}
+              data-c={ci}
+              data-say={say(ri, ci)}
+              aria-label={say(ri, ci)}
+              tabindex={ri === 0 && ci === 0 ? 0 : -1}
+            >
+              <span class="n serif">{v[ri][ci].toLocaleString('en-US')}</span>
+              <span class="p">{fmt(pct(ri, ci))}</span>
+            </button>
+          ))}
+        </>
+      ))
+    }
+  </div>
+  <p class="say" aria-live="polite">{say(0, 0)}</p>
+</div>
+
+<style>
+  .cm {
+    margin-top: 8px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: auto repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    align-items: center;
+  }
+
+  .ch,
+  .rh {
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+
+  .ch {
+    text-align: center;
+  }
+
+  .rh {
+    padding-right: 6px;
+    text-align: right;
+  }
+
+  .c {
+    position: relative;
+    display: grid;
+    gap: 2px;
+    place-items: center;
+    aspect-ratio: 5 / 3;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    font: inherit;
+    color: var(--ink);
+    cursor: pointer;
+    overflow: hidden;
+    isolation: isolate;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .c::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--accent);
+    opacity: calc(var(--p) * 0.85);
+  }
+
+  .miss::before {
+    background: var(--ink-3);
+    opacity: calc(var(--p) * 1.4);
+  }
+
+  .c:hover,
+  .c.on {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-drop);
+  }
+
+  .hit .n,
+  .hit .p {
+    color: var(--bg);
+  }
+
+  .n {
+    font-size: clamp(22px, 3vw, 32px);
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  .p {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+
+  .say {
+    margin: 12px 0 0;
+    min-height: 3em;
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .c {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-cm]').forEach((root) => {
+    const cells = [...root.querySelectorAll<HTMLButtonElement>('.c')];
+    const out = root.querySelector<HTMLElement>('.say')!;
+    const show = (b: HTMLButtonElement, focus = false) => {
+      cells.forEach((c) => {
+        const me = c === b;
+        c.classList.toggle('on', me);
+        c.tabIndex = me ? 0 : -1;
+      });
+      out.textContent = b.dataset.say || '';
+      if (focus) b.focus();
+    };
+    cells.forEach((b) => {
+      b.addEventListener('mouseenter', () => show(b));
+      b.addEventListener('click', () => show(b));
+      b.addEventListener('focus', () => show(b));
+      b.addEventListener('keydown', (ev) => {
+        const r = Number(b.dataset.r);
+        const c = Number(b.dataset.c);
+        const map: Record<string, [number, number]> = { ArrowRight: [r, c + 1], ArrowLeft: [r, c - 1], ArrowDown: [r + 1, c], ArrowUp: [r - 1, c] };
+        const to = map[ev.key];
+        if (!to) return;
+        ev.preventDefault();
+        const nb = cells.find((x) => Number(x.dataset.r) === to[0] && Number(x.dataset.c) === to[1]);
+        if (nb) show(nb, true);
+      });
+    });
+  });
+</script>

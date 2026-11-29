@@ -1,0 +1,341 @@
+---
+/**
+ * 可交互的系统架构图：方块按百分比坐标摆放，连线在下层流动。
+ * 悬停、点击或方向键选一个方块，下方读出它是什么、用什么做的；相连的线高亮。
+ * 手机宽度下改成竖排列表，连线隐藏。
+ */
+interface MapNode {
+  id: string;
+  x: number;
+  y: number;
+  label: string;
+  sub?: string;
+  /** me：我做的；ext：外部或队友；base：公共部分；store：存储或产出 */
+  kind: 'me' | 'ext' | 'base' | 'store';
+  title: string;
+  lines: string[];
+  stack?: string;
+}
+
+interface Props {
+  nodes: MapNode[];
+  edges: string[][];
+  hint: string;
+  id: string;
+  label: string;
+  /** 默认选中的方块 */
+  start?: string;
+  /** 画布高宽比，宽屏时用 */
+  ratio?: string;
+}
+
+const { nodes, edges, hint, id, label, start, ratio = '16 / 7' } = Astro.props;
+const first = start ?? nodes.find((n) => n.kind === 'me')?.id ?? nodes[0].id;
+const pos = Object.fromEntries(nodes.map((n) => [n.id, n]));
+---
+
+<div class="sysmap" data-sysmap={id} style={`--ratio: ${ratio}`}>
+  <div class="canvas" role="group" aria-label={label}>
+    <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      {
+        edges.map(([a, b]) => {
+          const A = pos[a];
+          const B = pos[b];
+          const mx = (A.x + B.x) / 2;
+          return (
+            <g data-edge={`${a} ${b}`}>
+              <path class="base" d={`M ${A.x} ${A.y} C ${mx} ${A.y}, ${mx} ${B.y}, ${B.x} ${B.y}`} />
+              <path class="flow" d={`M ${A.x} ${A.y} C ${mx} ${A.y}, ${mx} ${B.y}, ${B.x} ${B.y}`} />
+            </g>
+          );
+        })
+      }
+    </svg>
+    {
+      nodes.map((n) => (
+        <button
+          type="button"
+          class={`node k-${n.kind}`}
+          style={`--x: ${n.x}%; --y: ${n.y}%`}
+          data-node={n.id}
+          aria-pressed={n.id === first ? 'true' : 'false'}
+          aria-controls={`${id}-read`}
+        >
+          <span class="nl serif">{n.label}</span>
+          {n.sub && <span class="ns">{n.sub}</span>}
+        </button>
+      ))
+    }
+  </div>
+
+  <div class="read" id={`${id}-read`} aria-live="polite">
+    {
+      nodes.map((n) => (
+        <div class="card" data-read={n.id} hidden={n.id !== first}>
+          <p class="rt serif">{n.title}</p>
+          {n.lines.map((l) => (
+            <p class="rl">{l}</p>
+          ))}
+          {n.stack && <p class="rs">{n.stack}</p>}
+        </div>
+      ))
+    }
+  </div>
+  <p class="hint">{hint}</p>
+</div>
+
+<style>
+  .sysmap {
+    margin-top: 28px;
+  }
+
+  .canvas {
+    position: relative;
+    aspect-ratio: var(--ratio);
+    border-radius: var(--r);
+    border: 1px solid var(--line);
+    background:
+      radial-gradient(circle at 1px 1px, var(--line-2) 1px, transparent 0) 0 0 / 22px 22px,
+      var(--card);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .wires {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .wires path {
+    fill: none;
+    vector-effect: non-scaling-stroke;
+    transition: stroke 0.3s, opacity 0.3s;
+  }
+
+  .base {
+    stroke: var(--line-2);
+    stroke-width: 1.5;
+  }
+
+  .flow {
+    stroke: var(--accent);
+    stroke-width: 2;
+    stroke-dasharray: 2 14;
+    stroke-linecap: round;
+    opacity: 0.35;
+    animation: flow 1.6s linear infinite;
+  }
+
+  [data-edge].on .flow {
+    opacity: 1;
+  }
+
+  [data-edge].on .base {
+    stroke: var(--accent);
+    opacity: 0.45;
+  }
+
+  @keyframes flow {
+    to {
+      stroke-dashoffset: -16;
+    }
+  }
+
+  .node {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    transform: translate(-50%, -50%);
+    display: grid;
+    gap: 2px;
+    justify-items: center;
+    min-width: 96px;
+    padding: 10px 14px;
+    border-radius: var(--r-sm);
+    border: 1px solid var(--line-2);
+    background: var(--bg);
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+    transition:
+      transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1),
+      border-color 0.2s,
+      box-shadow 0.25s,
+      opacity 0.25s;
+  }
+
+  .node:hover {
+    transform: translate(-50%, calc(-50% - 2px));
+  }
+
+  .k-me {
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+
+  .k-ext {
+    border-style: dashed;
+    background: var(--bg-2);
+  }
+
+  .k-store {
+    border-radius: var(--r-pill);
+  }
+
+  .node[aria-pressed='true'] {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft), var(--shadow-drop);
+  }
+
+  .canvas.has-pick .node:not([aria-pressed='true']):not(.near) > span {
+    opacity: 0.45;
+  }
+
+  .node > span {
+    transition: opacity 0.25s;
+  }
+
+  .nl {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .ns {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+
+  .k-me .ns {
+    color: var(--accent-ink);
+  }
+
+  .read {
+    margin-top: 16px;
+    min-height: 112px;
+  }
+
+  .card {
+    padding: var(--pad-card);
+    border-radius: var(--r);
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    animation: fade 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+
+  .rt {
+    margin: 0 0 6px;
+    font-size: 19px;
+    font-weight: 600;
+  }
+
+  .rl {
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 15px;
+  }
+
+  .rs {
+    margin: 10px 0 0;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+
+  .hint {
+    margin: 10px 0 0;
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+
+  @media (max-width: 700px) {
+    .canvas {
+      aspect-ratio: auto;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      padding: 14px;
+    }
+    .wires {
+      display: none;
+    }
+    .node {
+      position: static;
+      transform: none;
+      min-width: 0;
+    }
+    .node:hover {
+      transform: none;
+    }
+    .nl,
+    .ns {
+      white-space: normal;
+      text-align: center;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .flow {
+      animation: none;
+    }
+    .card {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-sysmap]').forEach((root) => {
+    const canvas = root.querySelector<HTMLElement>('.canvas')!;
+    const nodes = [...root.querySelectorAll<HTMLButtonElement>('[data-node]')];
+    const edges = [...root.querySelectorAll<SVGGElement>('[data-edge]')];
+    const cards = [...root.querySelectorAll<HTMLElement>('[data-read]')];
+
+    const pick = (id: string, focus = false) => {
+      const near = new Set<string>();
+      edges.forEach((e) => {
+        const [a, b] = (e.dataset.edge || '').split(' ');
+        const on = a === id || b === id;
+        e.classList.toggle('on', on);
+        if (on) near.add(a === id ? b : a);
+      });
+      nodes.forEach((n) => {
+        const me = n.dataset.node === id;
+        n.setAttribute('aria-pressed', String(me));
+        n.classList.toggle('near', near.has(n.dataset.node!));
+        if (me && focus) n.focus();
+      });
+      cards.forEach((c) => (c.hidden = c.dataset.read !== id));
+      canvas.classList.add('has-pick');
+    };
+
+    const cur = nodes.find((n) => n.getAttribute('aria-pressed') === 'true');
+    if (cur) pick(cur.dataset.node!);
+
+    nodes.forEach((n, i) => {
+      n.addEventListener('click', () => pick(n.dataset.node!));
+      n.addEventListener('mouseenter', () => {
+        if (matchMedia('(hover: hover)').matches) pick(n.dataset.node!);
+      });
+      n.addEventListener('keydown', (ev) => {
+        const step = ev.key === 'ArrowRight' || ev.key === 'ArrowDown' ? 1 : ev.key === 'ArrowLeft' || ev.key === 'ArrowUp' ? -1 : 0;
+        if (!step) return;
+        ev.preventDefault();
+        const next = nodes[(i + step + nodes.length) % nodes.length];
+        pick(next.dataset.node!, true);
+      });
+    });
+  });
+</script>

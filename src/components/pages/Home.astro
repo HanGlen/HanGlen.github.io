@@ -17,7 +17,11 @@ const zh = t.lang === 'zh';
 const base = zh ? '' : '/en';
 const notes = (await getCollection('notes')).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf()).slice(0, 3);
 const fmt = (d: Date) => d.toISOString().slice(0, 10);
-const [dnd, signal, tavern] = t.work;
+const pick = (slug: string) => t.work.find((w) => w.slug === slug)!;
+const career = pick('career');
+const dnd = pick('dnd');
+const gschool = pick('gschool');
+const signal = pick('signal');
 // 数字滚动：拆出数字部分，其余原样保留
 const split = (v: string) => {
   const m = v.match(/^([^\d]*)([\d,.]+)(.*)$/);
@@ -65,6 +69,27 @@ const split = (v: string) => {
 
   <Section no="02" title={h.workTitle} lead={h.workLead} id="work" wide>
     <div class="bento">
+      <a class="card car spot reveal" href={`${base}/work/${career.slug}/`}>
+        <div class="txt">
+          <p class="eyebrow">{career.kind}</p>
+          <h3>{career.name}</h3>
+          <p class="muted">{career.line}</p>
+          <ul class="badges">{career.badges.map((b) => <li>{b}</li>)}</ul>
+          <span class="more">{t.ui.readMore} <i>→</i></span>
+        </div>
+        <ol class="car-track" aria-hidden="true">
+          {
+            t.career.track.map((s, i) => (
+              <li style={`--i: ${i}`}>
+                <span class="d" />
+                <span class="h">{s.how}</span>
+                <span class="o">{s.org}</span>
+              </li>
+            ))
+          }
+        </ol>
+      </a>
+
       <a class="card lead spot reveal" href={`${base}/work/${dnd.slug}/`} data-tilt>
         <div class="txt">
           <p class="eyebrow">{dnd.kind}</p>
@@ -80,6 +105,24 @@ const split = (v: string) => {
         </div>
       </a>
 
+
+      <a class="card tav spot reveal" href={`${base}/work/${gschool.slug}/`}>
+        <img src={gschool.shot} alt="" loading="lazy" width="1600" height="1000" />
+        <div class="txt">
+          <p class="eyebrow">{gschool.kind}</p>
+          <h3>{gschool.name}</h3>
+          <p class="muted">{gschool.line}</p>
+          <span class="more">{t.ui.readMore} <i>→</i></span>
+        </div>
+      </a>
+
+      <div class="card now spot reveal">
+        <p class="eyebrow">{h.nowCard}</p>
+        <ul>
+          {t.now.short.map((x) => <li>{x}</li>)}
+        </ul>
+        <a class="more" href={`${base}/now/`}>{h.nowMore} <i>→</i></a>
+      </div>
       <article class="card sig spot reveal">
         <div class="txt">
           <p class="eyebrow">{signal.kind}</p>
@@ -94,24 +137,6 @@ const split = (v: string) => {
           <Ecg lang={t.lang} cap={h.ecgCap} />
         </div>
       </article>
-
-      <a class="card tav spot reveal" href={`${base}/work/${tavern.slug}/`}>
-        <img src={tavern.shot} alt="" loading="lazy" width="1600" height="900" />
-        <div class="txt">
-          <p class="eyebrow">{tavern.kind}</p>
-          <h3>{tavern.name}</h3>
-          <p class="muted">{tavern.line}</p>
-          <span class="more">{t.ui.readMore} <i>→</i></span>
-        </div>
-      </a>
-
-      <div class="card now spot reveal">
-        <p class="eyebrow">{h.nowCard}</p>
-        <ul>
-          {t.now.short.map((x) => <li>{x}</li>)}
-        </ul>
-        <a class="more" href={`${base}/now/`}>{h.nowMore} <i>→</i></a>
-      </div>
     </div>
   </Section>
 
@@ -291,6 +316,72 @@ const split = (v: string) => {
     transform: translateX(4px);
   }
 
+  /* 工作经历：整行，右边三站，从人写到 AI 写 */
+  .car {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr);
+    gap: 24px;
+    align-items: center;
+    padding: 32px;
+  }
+
+  .car-track {
+    position: relative;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 22px;
+  }
+
+  .car-track li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    column-gap: 16px;
+    align-items: baseline;
+  }
+
+  .car-track li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 6px;
+    top: 22px;
+    bottom: -26px;
+    width: 2px;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) calc(var(--i) * 50%), var(--ink-3)), color-mix(in srgb, var(--accent) calc((var(--i) + 1) * 50%), var(--ink-3)));
+  }
+
+  .car-track .d {
+    grid-row: span 2;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--accent) calc(var(--i) * 50%), var(--ink-3));
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) calc(var(--i) * 12%), transparent);
+  }
+
+  .car-track .h {
+    font-family: var(--serif);
+    font-size: clamp(22px, 2.6vw, 32px);
+    font-weight: 600;
+    line-height: 1.1;
+    color: color-mix(in srgb, var(--accent-ink) calc(var(--i) * 50%), var(--ink));
+    transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+    transition-delay: calc(var(--i) * 60ms);
+  }
+
+  .car:hover .car-track .h {
+    transform: translateX(6px);
+  }
+
+  .car-track .o {
+    grid-column: 2;
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+
   /* 小程序：整行，右边两台手机，跟着鼠标微微转动 */
   .lead {
     grid-column: 1 / -1;
@@ -349,7 +440,7 @@ const split = (v: string) => {
     z-index: 1;
   }
 
-  /* 晨曦酒馆和最近在做：半行小卡 */
+  /* G School 和最近在做：半行小卡 */
   .tav img {
     width: 100%;
     height: auto;
@@ -463,6 +554,7 @@ const split = (v: string) => {
       border-bottom: 1px solid var(--line);
     }
     .lead,
+    .car,
     .sig {
       grid-template-columns: minmax(0, 1fr);
     }
