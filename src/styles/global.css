@@ -39,6 +39,12 @@
   --gutter: clamp(16px, 4vw, 40px);
   --gap: clamp(72px, 10vw, 136px);
   --pad-card: clamp(20px, 2vw, 30px);
+  /* 组件内的小间距 */
+  --sp-1: 6px;
+  --sp-2: 10px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-6: 24px;
   --r: 14px;
   --r-sm: 8px;
   --r-pill: 999px;

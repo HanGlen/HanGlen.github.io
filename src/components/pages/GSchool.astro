@@ -315,7 +315,7 @@ const toc = ids.map((id, i) => ({ id, label: g.toc[i] }));
   .teach {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+    gap: var(--sp-4);
   }
 
   .teach figure {
@@ -323,16 +323,16 @@ const toc = ids.map((id, i) => ({ id, label: g.toc[i] }));
   }
 
   .teach figcaption {
-    margin-top: 10px;
+    margin-top: var(--sp-2);
     font-size: 13px;
     color: var(--ink-3);
   }
 
   .points {
-    margin: 24px 0 0;
+    margin: var(--sp-6) 0 0;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
+    gap: var(--sp-3);
   }
 
   .points div {
@@ -348,7 +348,7 @@ const toc = ids.map((id, i) => ({ id, label: g.toc[i] }));
   }
 
   .points dd {
-    margin: 6px 0 0;
+    margin: var(--sp-1) 0 0;
     font-size: 14.5px;
     color: var(--ink-2);
   }
