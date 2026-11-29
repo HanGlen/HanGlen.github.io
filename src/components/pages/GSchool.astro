@@ -1,0 +1,411 @@
+---
+import Base from '../../layouts/Base.astro';
+import CaseHeader from '../CaseHeader.astro';
+import Toc from '../Toc.astro';
+import Section from '../Section.astro';
+import NextWork from '../NextWork.astro';
+import type { Content } from '../../i18n/zh';
+
+interface Props {
+  t: Content;
+}
+
+const { t } = Astro.props;
+const g = t.gschool;
+const base = t.lang === 'zh' ? '' : '/en';
+const ids = ['flow', 'how', 'me'];
+const toc = ids.map((id, i) => ({ id, label: g.toc[i] }));
+---
+
+<Base lang={t.lang} title={g.title} description={g.description}>
+  <CaseHeader kind={g.kind} name={g.name} line={g.line} stats={g.stats} badges={g.badges} back={t.ui.backHome} backHref={`${base}/`} />
+
+  <section class="wrap hero-wrap">
+    <div class="fan reveal" aria-hidden="true">
+      {
+        [2, 1, 0].map((k, i) => (
+          <div class={`browser f f${i}`}>
+            <span class="bar">
+              <i />
+              <i />
+              <i />
+            </span>
+            <img src={g.flow[k].shot} alt="" width="1600" height="1000" />
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <Toc items={toc} label={t.lang === 'zh' ? '目录' : 'Contents'} />
+
+  <Section no="01" title={g.flowTitle} lead={g.flowLead} id="flow" wide>
+    <div class="flow reveal" data-flow>
+      <div class="steps" role="tablist" aria-label={g.flowTitle}>
+        {
+          g.flow.map((f, i) => (
+            <button
+              type="button"
+              role="tab"
+              id={`gs-tab-${i}`}
+              aria-controls={`gs-panel-${i}`}
+              aria-selected={i === 0 ? 'true' : 'false'}
+              tabindex={i === 0 ? 0 : -1}
+            >
+              <span class="sn">{String(i + 1).padStart(2, '0')}</span>
+              <span class="sk serif">{f.k}</span>
+            </button>
+          ))
+        }
+      </div>
+      <div class="stage">
+        {
+          g.flow.map((f, i) => (
+            <div class="panel" role="tabpanel" id={`gs-panel-${i}`} aria-labelledby={`gs-tab-${i}`} hidden={i !== 0}>
+              <p class="pv">{f.v}</p>
+              {f.shot ? (
+                <div class="browser">
+                  <span class="bar">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                  <img src={f.shot} alt={`${f.k}：${f.v}`} loading="lazy" width="1600" height="1000" data-zoom="gschool" />
+                </div>
+              ) : (
+                <div class="type-card" aria-hidden="true">
+                  <span class="big serif">{String(i + 1).padStart(2, '0')}</span>
+                  <span class="tk serif">{f.k}</span>
+                </div>
+              )}
+            </div>
+          ))
+        }
+      </div>
+    </div>
+    <p class="note">{g.flowNote}</p>
+  </Section>
+
+  <Section no="02" title={g.howTitle} lead={g.howLead} id="how">
+    <div class="how reveal">
+      {
+        g.how.map((h, i) => (
+          <div class="hc">
+            <span class="hn">{String(i + 1).padStart(2, '0')}</span>
+            <p class="hk serif">{h.k}</p>
+            <p class="hv">{h.v}</p>
+          </div>
+        ))
+      }
+    </div>
+  </Section>
+
+  <Section no="03" title={g.meTitle} lead={g.meLead} id="me">
+    <figure class="team reveal">
+      <img src={g.teamImg} alt={g.teamCap} loading="lazy" data-zoom="gschool" />
+      <figcaption>{g.teamCap}</figcaption>
+    </figure>
+  </Section>
+
+  <NextWork t={t} current="gschool" />
+</Base>
+
+<style>
+  .hero-wrap {
+    margin-top: clamp(40px, 6vw, 72px);
+  }
+
+  .browser {
+    border-radius: var(--r);
+    border: 1px solid var(--line);
+    background: var(--card);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .browser .bar {
+    display: flex;
+    gap: 6px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-2);
+  }
+
+  .browser .bar i {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--line-2);
+  }
+
+  .browser img {
+    width: 100%;
+    height: auto;
+  }
+
+  /* 首屏：三张截图叠成扇形，悬停时散开 */
+  .fan {
+    position: relative;
+    aspect-ratio: 16 / 7.4;
+  }
+
+  .f {
+    position: absolute;
+    width: 58%;
+    transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .f0 {
+    left: 0;
+    top: 4%;
+    transform: rotate(-3deg);
+  }
+
+  .f1 {
+    right: 0;
+    top: 0;
+    transform: rotate(3deg);
+  }
+
+  .f2 {
+    left: 21%;
+    top: 14%;
+    z-index: 2;
+    box-shadow: var(--shadow-drop);
+  }
+
+  .fan:hover .f0 {
+    transform: rotate(-5deg) translate(-12px, -6px);
+  }
+
+  .fan:hover .f1 {
+    transform: rotate(5deg) translate(12px, -8px);
+  }
+
+  .fan:hover .f2 {
+    transform: translateY(-6px);
+  }
+
+  .flow {
+    display: grid;
+    grid-template-columns: 180px minmax(0, 1fr);
+    gap: clamp(16px, 3vw, 32px);
+    align-items: start;
+  }
+
+  .steps {
+    position: relative;
+    display: grid;
+    gap: 4px;
+  }
+
+  .steps button {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    align-items: baseline;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 0;
+    border-left: 2px solid var(--line);
+    background: none;
+    color: var(--ink-3);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s, background 0.2s;
+  }
+
+  .steps button:hover {
+    color: var(--ink);
+  }
+
+  .steps button[aria-selected='true'] {
+    border-left-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--ink);
+  }
+
+  .sn {
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+
+  .steps [aria-selected='true'] .sn {
+    color: var(--accent-ink);
+  }
+
+  .sk {
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  .panel {
+    animation: fade 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+
+  .pv {
+    margin: 0 0 14px;
+    min-height: 3.4em;
+    font-size: 16px;
+    color: var(--ink-2);
+  }
+
+  .type-card {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 4px;
+    aspect-ratio: 16 / 10;
+    border-radius: var(--r);
+    border: 1px solid var(--line);
+    background:
+      radial-gradient(circle at 30% 20%, var(--accent-glow), transparent 60%),
+      var(--card);
+  }
+
+  .big {
+    font-size: clamp(72px, 12vw, 140px);
+    font-weight: 600;
+    line-height: 1;
+    color: color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+
+  .tk {
+    font-size: clamp(22px, 3vw, 30px);
+    font-weight: 600;
+  }
+
+  .note {
+    margin: 12px 0 0;
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+
+  .how {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .hc {
+    padding: var(--pad-card);
+    border-radius: var(--r);
+    border: 1px solid var(--line);
+    background: var(--card);
+  }
+
+  .hn {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent-ink);
+  }
+
+  .hk {
+    margin: 6px 0 4px;
+    font-size: 19px;
+    font-weight: 600;
+  }
+
+  .hv {
+    margin: 0;
+    font-size: 14.5px;
+    color: var(--ink-2);
+  }
+
+  .team {
+    margin: 0;
+  }
+
+  .team img {
+    width: 100%;
+    height: auto;
+    border-radius: var(--r);
+    border: 1px solid var(--line);
+  }
+
+  .team figcaption {
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+
+  @media (max-width: 700px) {
+    .fan {
+      aspect-ratio: 16 / 9.6;
+    }
+    .f {
+      width: 72%;
+    }
+    .f2 {
+      left: 14%;
+    }
+  }
+
+  @media (max-width: 860px) {
+    .flow {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .steps {
+      display: flex;
+      overflow-x: auto;
+      scrollbar-width: none;
+      gap: 0;
+    }
+    .steps::-webkit-scrollbar {
+      display: none;
+    }
+    .steps button {
+      flex: 0 0 auto;
+      grid-template-columns: auto auto;
+      border-left: 0;
+      border-bottom: 2px solid var(--line);
+    }
+    .steps button[aria-selected='true'] {
+      border-bottom-color: var(--accent);
+    }
+    .how {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .panel {
+      animation: none;
+    }
+    .f {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-flow]').forEach((root) => {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const panels = [...root.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
+    const show = (i: number, focus = false) => {
+      tabs.forEach((t, j) => {
+        t.setAttribute('aria-selected', String(i === j));
+        t.tabIndex = i === j ? 0 : -1;
+      });
+      panels.forEach((p, j) => (p.hidden = i !== j));
+      if (focus) tabs[i].focus();
+      tabs[i].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    };
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => show(i));
+      t.addEventListener('keydown', (ev) => {
+        const step = ev.key === 'ArrowRight' || ev.key === 'ArrowDown' ? 1 : ev.key === 'ArrowLeft' || ev.key === 'ArrowUp' ? -1 : 0;
+        if (!step) return;
+        ev.preventDefault();
+        show((i + step + tabs.length) % tabs.length, true);
+      });
+    });
+  });
+</script>

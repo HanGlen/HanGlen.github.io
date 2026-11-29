@@ -20,14 +20,14 @@ const other = altPath ?? (isZh ? `/en${path === '/' ? '/' : path}` : path.replac
 
 const nav: { href: string; label: string; match: string; hreflang?: string; title?: string }[] = isZh
   ? [
-      { href: '/#work', label: '作品', match: '/work' },
+      { href: '/work/', label: '作品', match: '/work' },
       { href: '/notes/', label: '笔记', match: '/notes' },
       { href: '/talk/qingdao/', label: '演讲', match: '/talk' },
       { href: '/now/', label: '现在', match: '/now' },
       { href: '/about/', label: '关于', match: '/about' },
     ]
   : [
-      { href: '/en/#work', label: 'Work', match: '/en/work' },
+      { href: '/en/work/', label: 'Work', match: '/en/work' },
       { href: '/en/notes/', label: 'Notes', match: '/en/notes' },
       { href: '/talk/qingdao/', label: 'Talk', match: '/talk', hreflang: 'zh-CN', title: 'Qingdao talk (in Chinese)' },
       { href: '/en/now/', label: 'Now', match: '/en/now' },

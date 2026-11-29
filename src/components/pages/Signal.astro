@@ -5,6 +5,8 @@ import Toc from '../Toc.astro';
 import Section from '../Section.astro';
 import NextWork from '../NextWork.astro';
 import Relay from '../Relay.astro';
+import SysMap from '../SysMap.astro';
+import ConfMatrix from '../ConfMatrix.astro';
 import type { Content } from '../../i18n/zh';
 
 interface Props {
@@ -35,21 +37,9 @@ const toc = ids.map((id, i) => ({ id, label: s.toc[i] }));
   </Section>
 
   <Section no="02" title={s.s2} id="architecture">
-    <ol class="arch reveal">
-      {
-        s.arch.map((a, i) => (
-          <li>
-            <span class="n">L{i + 1}</span>
-            <strong class="serif">{a.k}</strong>
-            <ul>
-              {a.v.map((x) => (
-                <li>{x}</li>
-              ))}
-            </ul>
-          </li>
-        ))
-      }
-    </ol>
+    <div class="reveal">
+      <SysMap nodes={s.sysMap.nodes as any} edges={s.sysMap.edges} hint={s.archHint} id="signal-arch" label={s.s2} start="api" ratio="16 / 8" />
+    </div>
   </Section>
 
   <Section no="03" title={s.s3} id="built">
@@ -73,6 +63,25 @@ const toc = ids.map((id, i) => ({ id, label: s.toc[i] }));
   <Section no="04" title={s.s6} lead={s.s6Lead} id="model">
     <div class="reveal">
       <Relay legs={s.modelRelay as any} hint={s.modelHint} id="model" />
+    </div>
+    <div class="result reveal">
+      <h3 class="serif rh3">{s.cmTitle}</h3>
+      <p class="muted rlead">{s.cmLead}</p>
+      <div class="res-grid">
+        <ConfMatrix rows={s.cm.rows} cols={s.cm.cols} v={s.cm.v} cell={s.cm.cell} id="signal-cm" label={s.cmTitle} />
+        <dl class="res-stats">
+          {
+            s.cmStats.map((x) => (
+              <div>
+                <dt class="serif">{x.v}</dt>
+                <dd>{x.k}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+      <p class="rnote">{s.cmNote}</p>
+      <ul class="chips">{s.train.map((x) => <li class="chip">{x}</li>)}</ul>
     </div>
   </Section>
 
@@ -114,6 +123,70 @@ const toc = ids.map((id, i) => ({ id, label: s.toc[i] }));
 </Base>
 
 <style>
+  .result {
+    margin-top: 48px;
+  }
+
+  .rh3 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 600;
+  }
+
+  .rlead {
+    margin: 6px 0 16px;
+    font-size: 15px;
+  }
+
+  .res-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: clamp(20px, 3vw, 36px);
+    align-items: start;
+  }
+
+  .res-stats {
+    margin: 0;
+    display: grid;
+    gap: 18px;
+  }
+
+  .res-stats div {
+    padding-left: 14px;
+    border-left: 2px solid var(--accent);
+  }
+
+  .res-stats dt {
+    font-size: clamp(28px, 3.4vw, 38px);
+    font-weight: 600;
+    line-height: 1.1;
+  }
+
+  .res-stats dd {
+    margin: 4px 0 0;
+    font-size: 13.5px;
+    color: var(--ink-2);
+  }
+
+  .rnote {
+    margin: 18px 0 12px;
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+
+  @media (max-width: 700px) {
+    .res-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .res-stats {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .res-stats dt {
+      font-size: 24px;
+    }
+  }
+
   .hero-wrap {
     margin-top: clamp(48px, 7vw, 88px);
   }
@@ -168,57 +241,6 @@ const toc = ids.map((id, i) => ({ id, label: s.toc[i] }));
     margin: 0;
     font-size: 17px;
     color: var(--ink-2);
-  }
-
-  .arch {
-    margin: 28px 0 0;
-    padding: 0;
-    list-style: none;
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 20px;
-    counter-reset: l;
-  }
-
-  .arch > li {
-    position: relative;
-    padding: 18px;
-    border-radius: var(--r);
-    background: var(--card);
-    border: 1px solid var(--line);
-    display: grid;
-    align-content: start;
-    gap: 4px;
-  }
-
-  .arch > li:not(:last-child)::after {
-    content: '→';
-    position: absolute;
-    right: -19px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--accent);
-    font-size: 14px;
-  }
-
-  .n {
-    font-family: var(--mono);
-    font-size: 11px;
-    color: var(--accent-ink);
-  }
-
-  .arch strong {
-    font-size: 20px;
-  }
-
-  .arch ul {
-    margin: 6px 0 0;
-    padding: 0;
-    list-style: none;
-    font-size: 13.5px;
-    color: var(--ink-2);
-    display: grid;
-    gap: 4px;
   }
 
   .mods {
@@ -331,25 +353,6 @@ const toc = ids.map((id, i) => ({ id, label: s.toc[i] }));
   }
 
   @media (max-width: 900px) {
-    .arch {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 22px;
-    }
-    .arch > li:not(:last-child)::after {
-      content: '↓';
-      right: auto;
-      left: 24px;
-      top: auto;
-      bottom: -21px;
-      transform: none;
-    }
-    .arch > li {
-      grid-template-columns: 28px 80px minmax(0, 1fr);
-      align-items: baseline;
-    }
-    .arch ul {
-      margin: 0;
-    }
     .honors {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -358,12 +361,6 @@ const toc = ids.map((id, i) => ({ id, label: s.toc[i] }));
   @media (max-width: 640px) {
     .mods {
       grid-template-columns: minmax(0, 1fr);
-    }
-    .arch > li {
-      grid-template-columns: 28px minmax(0, 1fr);
-    }
-    .arch ul {
-      grid-column: 2;
     }
   }
 </style>

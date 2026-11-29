@@ -1,0 +1,484 @@
+---
+import Base from '../../layouts/Base.astro';
+import CaseHeader from '../CaseHeader.astro';
+import Toc from '../Toc.astro';
+import Section from '../Section.astro';
+import SysMap from '../SysMap.astro';
+import NextWork from '../NextWork.astro';
+import type { Content } from '../../i18n/zh';
+
+interface Props {
+  t: Content;
+}
+
+const { t } = Astro.props;
+const c = t.career;
+const base = t.lang === 'zh' ? '' : '/en';
+const ids = ['track', 'byd', 'huawei', 'now'];
+const toc = ids.map((id, i) => ({ id, label: c.toc[i] }));
+const link = (h: string) => (h.startsWith('/') ? `${base}${h}` : h);
+---
+
+<Base lang={t.lang} title={c.title} description={c.description}>
+  <CaseHeader kind={c.kind} name={c.name} line={c.line} stats={c.stats} back={t.ui.backHome} backHref={`${base}/`} />
+
+  <Toc items={toc} label={t.lang === 'zh' ? '目录' : 'Contents'} />
+
+  <Section no="01" title={c.trackTitle} lead={c.trackLead} id="track" full>
+    <ol class="track reveal">
+      {
+        c.track.map((s, i) => (
+          <li style={`--i: ${i}`}>
+            <a class="station spot" href={`#${s.id === 'now' ? 'now' : s.id}`}>
+              <span class="dot" aria-hidden="true" />
+              <span class="when">{s.when}</span>
+              <span class="how serif">{s.how}</span>
+              <span class="org">
+                {s.org} · {s.role}
+              </span>
+              <span class="note">{s.note}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </Section>
+
+  <Section no="02" title={c.bydTitle} lead={c.bydLead} id="byd">
+    <div class="reveal">
+      <SysMap nodes={c.bydMap.nodes as any} edges={c.bydMap.edges} hint={c.bydMapHint} id="byd-map" label={c.bydTitle} start="color" />
+    </div>
+
+    <h3 class="sub serif reveal">{c.bydWorkTitle}</h3>
+    <div class="works">
+      {
+        c.bydWork.map((w) => (
+          <details class="work reveal spot">
+            <summary>
+              <span class="tag">{w.tag}</span>
+              <span class="wk serif">{w.k}</span>
+              <span class="wv">{w.v}</span>
+              <span class="plus" aria-hidden="true" />
+            </summary>
+            <div class="more">
+              {w.more.map((m) => (
+                <p>{m}</p>
+              ))}
+              {'bars' in w && w.bars && (
+                <div class="bars" data-bars role="group" aria-label={w.k}>
+                  {w.bars.map((b, j) => (
+                    <div class="bar" tabindex={j === 0 ? 0 : -1} data-say={`${b.k}：${b.t}`} aria-label={`${b.k}：${b.t}`}>
+                      <span class="bk">{b.k}</span>
+                      <span class="track-b">
+                        <span class="fill" style={`--w: ${b.v * 10}%`} />
+                      </span>
+                      <span class="bt serif">{b.t}</span>
+                    </div>
+                  ))}
+                  <p class="bsay" aria-live="polite">{`${w.bars[0].k}：${w.bars[0].t}`}</p>
+                </div>
+              )}
+              {'chips' in w && w.chips && (
+                <ul class="chips">
+                  {w.chips.map((x) => (
+                    <li class="chip">{x}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </details>
+        ))
+      }
+    </div>
+    <ul class="chips stack reveal">{c.bydStack.map((x) => <li class="chip">{x}</li>)}</ul>
+  </Section>
+
+  <Section no="03" title={c.huaweiTitle} lead={c.huaweiLead} id="huawei">
+    <div class="pair reveal">
+      {
+        c.huawei.map((h) => (
+          <div class="mini">
+            <p class="wk serif">{h.k}</p>
+            <p class="wv">{h.v}</p>
+          </div>
+        ))
+      }
+    </div>
+  </Section>
+
+  <Section no="04" title={c.nowTitle} lead={c.nowLead} id="now">
+    <div class="nows reveal">
+      {
+        c.now.map((n) =>
+          n.href ? (
+            <a class="mini go spot" href={link(n.href)}>
+              <p class="wk serif">
+                {n.k} <i aria-hidden="true">→</i>
+              </p>
+              <p class="wv">{n.v}</p>
+            </a>
+          ) : (
+            <div class="mini">
+              <p class="wk serif">{n.k}</p>
+              <p class="wv">{n.v}</p>
+            </div>
+          ),
+        )
+      }
+    </div>
+  </Section>
+
+  <NextWork t={t} current="career" />
+</Base>
+
+<style>
+  .track {
+    position: relative;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  /* 每站往下一站拉一段线，颜色从墨色渐变到强调色：从人写，到 AI 写 */
+  .track li:not(:last-child) .station::after {
+    content: '';
+    position: absolute;
+    top: 32px;
+    left: calc(var(--pad-card) + 26px);
+    right: -17px;
+    height: 2px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--accent) calc(var(--i) * 50%), var(--ink-3)), color-mix(in srgb, var(--accent) calc((var(--i) + 1) * 50%), var(--ink-3)));
+    opacity: 0.7;
+  }
+
+  .station {
+    position: relative;
+    display: grid;
+    gap: 8px;
+    height: 100%;
+    padding: 24px var(--pad-card) var(--pad-card);
+    border-radius: var(--r);
+    border: 1px solid var(--line);
+    background: var(--card);
+    transition:
+      transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1),
+      box-shadow 0.3s;
+  }
+
+  .station:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow);
+  }
+
+  .dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--bg);
+    background: color-mix(in srgb, var(--accent) calc(var(--i) * 50%), var(--ink-3));
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) calc(var(--i) * 12%), transparent);
+  }
+
+  .when {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+
+  .how {
+    font-size: clamp(26px, 3.2vw, 36px);
+    font-weight: 600;
+    line-height: 1.15;
+    color: color-mix(in srgb, var(--accent-ink) calc(var(--i) * 50%), var(--ink));
+  }
+
+  .org {
+    font-size: 14.5px;
+    font-weight: 600;
+  }
+
+  .note {
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+
+  .sub {
+    margin: 44px 0 14px;
+    font-size: 22px;
+    font-weight: 600;
+  }
+
+  .works {
+    display: grid;
+    gap: 10px;
+  }
+
+  .work {
+    border-radius: var(--r);
+    border: 1px solid var(--line);
+    background: var(--card);
+    transition: border-color 0.2s;
+  }
+
+  .work[open] {
+    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+
+  summary {
+    list-style: none;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'tag k plus' 'tag v plus';
+    column-gap: 14px;
+    row-gap: 2px;
+    align-items: center;
+    padding: 18px var(--pad-card);
+    cursor: pointer;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .tag {
+    grid-area: tag;
+    align-self: start;
+    margin-top: 3px;
+    padding: 2px 9px;
+    border-radius: var(--r-pill);
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  summary .wk {
+    grid-area: k;
+  }
+
+  .wk {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 600;
+  }
+
+  summary .wv {
+    grid-area: v;
+  }
+
+  .wv {
+    margin: 0;
+    font-size: 14.5px;
+    color: var(--ink-2);
+  }
+
+  .plus {
+    grid-area: plus;
+    position: relative;
+    width: 14px;
+    height: 14px;
+  }
+
+  .plus::before,
+  .plus::after {
+    content: '';
+    position: absolute;
+    inset: 6px 0 auto;
+    height: 2px;
+    background: var(--ink-3);
+    transition: transform 0.25s;
+  }
+
+  .plus::after {
+    transform: rotate(90deg);
+  }
+
+  .work[open] .plus::after {
+    transform: rotate(0deg);
+  }
+
+  .more {
+    padding: 0 var(--pad-card) var(--pad-card);
+    margin-left: calc(var(--pad-card) * 0);
+  }
+
+  .more p {
+    margin: 0 0 6px;
+    font-size: 15px;
+    color: var(--ink-2);
+  }
+
+  .bars {
+    margin-top: 14px;
+    display: grid;
+    gap: 10px;
+  }
+
+  .bar {
+    display: grid;
+    grid-template-columns: 60px minmax(0, 1fr) 76px;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .bar {
+    padding: 4px 6px;
+    margin: 0 -6px;
+    border-radius: var(--r-sm);
+    cursor: default;
+    transition: background 0.2s;
+  }
+
+  .bar:hover,
+  .bar.on {
+    background: var(--accent-soft);
+  }
+
+  .bsay {
+    margin: 2px 0 0 !important;
+    font-size: 13px !important;
+    color: var(--ink-3) !important;
+  }
+
+  .bk {
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+
+  .track-b {
+    height: 12px;
+    border-radius: var(--r-pill);
+    background: var(--bg-2);
+    overflow: hidden;
+  }
+
+  .fill {
+    display: block;
+    height: 100%;
+    width: var(--w);
+    border-radius: inherit;
+    background: var(--accent);
+    transform-origin: left;
+    animation: grow 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .bar:first-child .fill {
+    background: var(--ink-3);
+  }
+
+  @keyframes grow {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  .bt {
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  .more .chips {
+    margin-top: 12px;
+  }
+
+  .stack {
+    margin-top: 22px;
+  }
+
+  .pair,
+  .nows {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .nows {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .mini {
+    display: grid;
+    gap: 6px;
+    align-content: start;
+    padding: var(--pad-card);
+    border-radius: var(--r);
+    border: 1px solid var(--line);
+    background: var(--card);
+  }
+
+  .go {
+    transition:
+      transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1),
+      box-shadow 0.3s,
+      border-color 0.2s;
+  }
+
+  .go:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow);
+    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+
+  .go i {
+    font-style: normal;
+    color: var(--accent);
+  }
+
+  @media (max-width: 860px) {
+    .track,
+    .nows {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .track li:not(:last-child) .station::after {
+      display: none;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .pair {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .bar {
+      grid-template-columns: 52px minmax(0, 1fr) 64px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fill {
+      animation: none;
+    }
+    .station,
+    .go {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  // 对比条：悬停、聚焦或方向键读出每一条
+  document.querySelectorAll<HTMLElement>('[data-bars]').forEach((root) => {
+    const bars = [...root.querySelectorAll<HTMLElement>('.bar')];
+    const out = root.querySelector<HTMLElement>('.bsay')!;
+    const show = (i: number, focus = false) => {
+      bars.forEach((b, j) => {
+        b.classList.toggle('on', i === j);
+        b.tabIndex = i === j ? 0 : -1;
+      });
+      out.textContent = bars[i].dataset.say || '';
+      if (focus) bars[i].focus();
+    };
+    bars.forEach((b, i) => {
+      b.addEventListener('mouseenter', () => show(i));
+      b.addEventListener('focus', () => show(i));
+      b.addEventListener('keydown', (ev) => {
+        const step = ev.key === 'ArrowRight' || ev.key === 'ArrowDown' ? 1 : ev.key === 'ArrowLeft' || ev.key === 'ArrowUp' ? -1 : 0;
+        if (!step) return;
+        ev.preventDefault();
+        show((i + step + bars.length) % bars.length, true);
+      });
+    });
+  });
+</script>

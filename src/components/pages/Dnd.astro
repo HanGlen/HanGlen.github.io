@@ -21,7 +21,7 @@ const { t } = Astro.props;
 const d = t.dnd;
 const zh = t.lang === 'zh';
 const base = zh ? '' : '/en';
-const ids = ['case', 'pipeline', 'throughput', 'feature', 'qa', 'coop', 'metrics', 'checks'];
+const ids = ['case', 'pipeline', 'throughput', 'feature', 'qa', 'coop', 'media', 'metrics', 'checks'];
 const toc = ids.map((id, i) => ({ id, label: d.toc[i] }));
 ---
 
@@ -123,7 +123,26 @@ const toc = ids.map((id, i) => ({ id, label: d.toc[i] }));
     </div>
   </Section>
 
-  <Section no="07" title={d.opsTitle} lead={d.opsBody} id="metrics">
+  <Section no="07" title={d.mediaTitle} lead={d.mediaBody} id="media">
+    <a class="media spot reveal" href={`${t.lang === 'zh' ? '' : '/en'}/work/tavern/`}>
+      <img src={d.mediaImg} alt={d.mediaCap} loading="lazy" width="1600" height="900" />
+      <div class="media-txt">
+        <ul class="media-roles">
+          {
+            d.mediaRoles.map((r) => (
+              <li>
+                <strong>{r.k}</strong>
+                <span>{r.v}</span>
+              </li>
+            ))
+          }
+        </ul>
+        <span class="media-go">{d.mediaLink} <i aria-hidden="true">→</i></span>
+      </div>
+    </a>
+  </Section>
+
+  <Section no="08" title={d.opsTitle} lead={d.opsBody} id="metrics">
     <div class="reveal">
       <Tabs tabs={d.opsTabs} id="ops">
         <Fragment slot="p0">
@@ -188,7 +207,7 @@ const toc = ids.map((id, i) => ({ id, label: d.toc[i] }));
     </div>
   </Section>
 
-  <Section no="08" title={d.gateTitle} lead={d.gateBody} id="checks">
+  <Section no="09" title={d.gateTitle} lead={d.gateBody} id="checks">
     <ul class="gates">
       {
         d.gates.map((g) => (
@@ -223,6 +242,74 @@ const toc = ids.map((id, i) => ({ id, label: d.toc[i] }));
 </Base>
 
 <style>
+  .media {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    border-radius: var(--r);
+    border: 1px solid var(--line);
+    background: var(--card);
+    overflow: hidden;
+    transition:
+      transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
+      box-shadow 0.35s;
+  }
+
+  .media:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow);
+  }
+
+  .media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .media-txt {
+    display: grid;
+    align-content: space-between;
+    gap: 18px;
+    padding: var(--pad-card);
+  }
+
+  .media-roles {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 12px;
+  }
+
+  .media-roles li {
+    display: grid;
+    gap: 2px;
+  }
+
+  .media-roles strong {
+    font-family: var(--serif);
+    font-size: 17px;
+  }
+
+  .media-roles span {
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+
+  .media-go {
+    font-size: 14px;
+    color: var(--accent-ink);
+  }
+
+  .media-go i {
+    font-style: normal;
+  }
+
+  @media (max-width: 700px) {
+    .media {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
   .fine {
     margin: 12px 0 0;
     font-size: 12.5px;
