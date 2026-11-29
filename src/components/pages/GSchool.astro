@@ -4,6 +4,7 @@ import CaseHeader from '../CaseHeader.astro';
 import Toc from '../Toc.astro';
 import Section from '../Section.astro';
 import NextWork from '../NextWork.astro';
+import SysMap from '../SysMap.astro';
 import type { Content } from '../../i18n/zh';
 
 interface Props {
@@ -13,12 +14,12 @@ interface Props {
 const { t } = Astro.props;
 const g = t.gschool;
 const base = t.lang === 'zh' ? '' : '/en';
-const ids = ['flow', 'how', 'me'];
+const ids = ['flow', 'teach', 'tech', 'me'];
 const toc = ids.map((id, i) => ({ id, label: g.toc[i] }));
 ---
 
 <Base lang={t.lang} title={g.title} description={g.description}>
-  <CaseHeader kind={g.kind} name={g.name} line={g.line} stats={g.stats} badges={g.badges} back={t.ui.backHome} backHref={`${base}/`} />
+  <CaseHeader kind={g.kind} name={g.name} line={g.line} stats={g.stats} badges={g.badges} goal={g.goal} back={t.ui.backHome} backHref={`${base}/`} />
 
   <section class="wrap hero-wrap">
     <div class="fan reveal" aria-hidden="true">
@@ -86,21 +87,44 @@ const toc = ids.map((id, i) => ({ id, label: g.toc[i] }));
     <p class="note">{g.flowNote}</p>
   </Section>
 
-  <Section no="02" title={g.howTitle} lead={g.howLead} id="how">
-    <div class="how reveal">
+  <Section no="02" title={g.teachTitle} lead={g.teachLead} id="teach" wide>
+    <div class="teach reveal">
       {
-        g.how.map((h, i) => (
-          <div class="hc">
-            <span class="hn">{String(i + 1).padStart(2, '0')}</span>
-            <p class="hk serif">{h.k}</p>
-            <p class="hv">{h.v}</p>
-          </div>
+        g.teachShots.map((x) => (
+          <figure>
+            <div class="browser">
+              <span class="bar">
+                <i />
+                <i />
+                <i />
+              </span>
+              <img src={x.src} alt={x.cap} loading="lazy" width="1600" height="1000" data-zoom="gschool" />
+            </div>
+            <figcaption>{x.cap}</figcaption>
+          </figure>
         ))
       }
     </div>
+    <dl class="points reveal">
+      {
+        g.teachPoints.map((p) => (
+          <div>
+            <dt class="serif">{p.k}</dt>
+            <dd>{p.v}</dd>
+          </div>
+        ))
+      }
+    </dl>
+    <p class="note">{g.teachNote}</p>
   </Section>
 
-  <Section no="03" title={g.meTitle} lead={g.meLead} id="me">
+  <Section no="03" title={g.techTitle} lead={g.techLead} id="tech">
+    <div class="reveal">
+      <SysMap nodes={g.techMap.nodes as any} edges={g.techMap.edges} hint={g.techHint} id="gs-tech" label={g.techTitle} start="crew" />
+    </div>
+  </Section>
+
+  <Section no="04" title={g.meTitle} lead={g.meLead} id="me">
     <figure class="team reveal">
       <img src={g.teamImg} alt={g.teamCap} loading="lazy" data-zoom="gschool" />
       <figcaption>{g.teamCap}</figcaption>
@@ -288,33 +312,43 @@ const toc = ids.map((id, i) => ({ id, label: g.toc[i] }));
     color: var(--ink-3);
   }
 
-  .how {
+  .teach {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-4);
   }
 
-  .hc {
+  .teach figure {
+    margin: 0;
+  }
+
+  .teach figcaption {
+    margin-top: var(--sp-2);
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+
+  .points {
+    margin: var(--sp-6) 0 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--sp-3);
+  }
+
+  .points div {
     padding: var(--pad-card);
     border-radius: var(--r);
     border: 1px solid var(--line);
     background: var(--card);
   }
 
-  .hn {
-    font-family: var(--mono);
-    font-size: 11px;
-    color: var(--accent-ink);
-  }
-
-  .hk {
-    margin: 6px 0 4px;
-    font-size: 19px;
+  .points dt {
+    font-size: 18px;
     font-weight: 600;
   }
 
-  .hv {
-    margin: 0;
+  .points dd {
+    margin: var(--sp-1) 0 0;
     font-size: 14.5px;
     color: var(--ink-2);
   }
@@ -370,7 +404,8 @@ const toc = ids.map((id, i) => ({ id, label: g.toc[i] }));
     .steps button[aria-selected='true'] {
       border-bottom-color: var(--accent);
     }
-    .how {
+    .teach,
+    .points {
       grid-template-columns: minmax(0, 1fr);
     }
   }
