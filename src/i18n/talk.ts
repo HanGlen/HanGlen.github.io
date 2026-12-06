@@ -235,7 +235,7 @@ export const talk = {
         y: 470,
         title: '北京相音堂',
         statusText: '进行中',
-        lines: ['我是 AI 部门负责人，也负责产品开发。'],
+        lines: ['做中医五音疗法的健康科技公司。', '我是 AI 部门负责人，负责新产品开发，软件和硬件系统都做。'],
       },
       {
         id: 'traffic',
