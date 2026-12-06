@@ -133,6 +133,34 @@ const pct = (v: number, of: number) => `${(v / of) * 100}%`;
                 ))}
               </ol>
             )}
+            {n.chips && (
+              <ul class="steps chips">
+                {n.chips.map((s) => (
+                  <li>{s}</li>
+                ))}
+              </ul>
+            )}
+            {n.imgs && (
+              <figure class="gallery" data-gallery>
+                <div class="frames">
+                  {n.imgs.map((x, j) => (
+                    <img src={x.src} alt={x.alt} loading="lazy" decoding="async" data-frame hidden={j > 0} />
+                  ))}
+                </div>
+                <figcaption>
+                  {n.imgs.length > 1 && (
+                    <span class="nav">
+                      <button type="button" data-prev aria-label={m.galleryNav[0]}>‹</button>
+                      <span class="count" data-gcount>1 / {n.imgs.length}</span>
+                      <button type="button" data-next aria-label={m.galleryNav[1]}>›</button>
+                    </span>
+                  )}
+                  {n.imgs.map((x, j) => (
+                    <span data-cap hidden={j > 0}>{x.cap}</span>
+                  ))}
+                </figcaption>
+              </figure>
+            )}
             {n.img && (
               <figure>
                 <img src={n.img.src} alt={n.img.alt} loading="lazy" decoding="async" width="908" height="552" />
@@ -717,6 +745,57 @@ const pct = (v: number, of: number) => `${(v / of) * 100}%`;
     color: var(--ink-3);
   }
 
+  .chips li::before {
+    content: none;
+  }
+
+  .gallery img[hidden] {
+    display: none;
+  }
+
+  .gallery figcaption {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .gallery .nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .gallery .nav button {
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--line-2);
+    border-radius: var(--r-pill);
+    background: var(--card);
+    color: var(--ink);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+  }
+
+  .gallery .nav button:hover {
+    border-color: var(--c);
+    color: var(--c);
+  }
+
+  .gallery .nav button:focus-visible {
+    outline: 2px solid var(--c);
+    outline-offset: 2px;
+  }
+
+  .gallery .count {
+    min-width: 3.2em;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+
   .end {
     margin: 16px 0 0;
     font-size: clamp(18px, 1.6vw, 26px);
@@ -822,6 +901,29 @@ const pct = (v: number, of: number) => `${(v / of) * 100}%`;
       n.addEventListener('pointerenter', () => show(i));
       n.addEventListener('focus', () => show(i));
       n.addEventListener('click', () => show(i));
+    });
+
+    // 卡片里的多张图：按钮或 ← → 切换（焦点在按钮上时不翻到下一个点）
+    root.querySelectorAll<HTMLElement>('[data-gallery]').forEach((g) => {
+      const frames = [...g.querySelectorAll<HTMLElement>('[data-frame]')];
+      const caps = [...g.querySelectorAll<HTMLElement>('[data-cap]')];
+      const count = g.querySelector<HTMLElement>('[data-gcount]');
+      let k = 0;
+      const go = (d: number) => {
+        k = (k + d + frames.length) % frames.length;
+        frames.forEach((f, j) => (f.hidden = j !== k));
+        caps.forEach((c, j) => (c.hidden = j !== k));
+        if (count) count.textContent = `${k + 1} / ${frames.length}`;
+      };
+      g.querySelector('[data-prev]')?.addEventListener('click', () => go(-1));
+      g.querySelector('[data-next]')?.addEventListener('click', () => go(1));
+      g.addEventListener('keydown', (ev) => {
+        const e = ev as KeyboardEvent;
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        e.preventDefault();
+        e.stopPropagation();
+        go(e.key === 'ArrowRight' ? 1 : -1);
+      });
     });
 
     // 这一页在台上时（主页里：焦点在图里时），← → 依次讲下一个点

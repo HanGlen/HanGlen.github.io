@@ -25,6 +25,10 @@ export interface Node {
   stat?: { v: string; k: string };
   steps?: string[];
   img?: { src: string; alt: string; cap: string };
+  /** 多张图：卡片里可以左右切换 */
+  imgs?: { src: string; alt: string; cap: string }[];
+  /** 不带编号的小标签（steps 是带编号的流程） */
+  chips?: string[];
   /** 在谈的不写名字，卡片也只给一句 */
   quiet?: boolean;
   /** 文字挂在点的哪一边，默认挂下面；用来避开连线和别的字 */
@@ -72,6 +76,7 @@ export const talk = {
     ],
     groupName: { school: '学校', work: '工作', trpg: '跑团', partner: '现在合作' } as Record<Group, string>,
     statusName: { done: '已上线', doing: '进行中', idea: '在谈' } as Record<Status, string>,
+    galleryNav: ['上一张', '下一张'],
     notes:
       '2 分钟。四组按颜色讲：学校、工作、跑团、现在合作。暗线：华为是人写代码；比亚迪时我把 AI 引进团队；小程序从第一行起就是 AI 写的。合作方的公司名、人名只口头讲。',
     nodes: [
@@ -187,6 +192,7 @@ export const talk = {
         links: ['dnd'],
         title: '装修工作室 · 跑团店',
         lines: ['正在推进。', '跟小程序连在一起：线上的玩家，线下的店。'],
+        imgs: [{ src: '/shots/studio/table.jpg', alt: '跑团桌：木桌上铺着地图，中间一盏马灯，背后是摆满模型的灯光展柜', cap: '我装修的跑团桌和模型柜' }],
       },
       {
         id: 'talk-trpg',
@@ -220,11 +226,17 @@ export const talk = {
         group: 'partner',
         status: 'doing',
         x: 95,
-        y: 640,
+        y: 620,
         links: ['gschool'],
         title: '歌尔学校 · 学生公司项目',
         statusText: '进行中',
-        lines: ['在歌尔学校进行的学生公司项目。', '我是助教，负责实地辅助教学。'],
+        lines: ['在歌尔学校带一组初中生，用 AI 写自己的小游戏。', '我是助教，负责实地辅助教学。'],
+        chips: ['雨泽 · CS 对战', '宇森 · 双人赛车', '默迪 · 城市漂移赛', '董先生 · 奥特曼格斗', '家瑞 · 小车', '小贝 · 找门', '家池 · 墨剑', '丁瑞 · 滚动的小球'],
+        imgs: [
+          { src: '/shots/goertek-school/ai-coding.jpg', alt: '学生的笔记本上，左边是 AI 编程助手在写代码，右边浏览器里跑着《找门》', cap: '左边 AI 在写，右边跑着《找门》' },
+          { src: '/shots/goertek-school/build.jpg', alt: '教室里学生围着木桌各自用笔记本做游戏', cap: '上课：各做各的游戏' },
+          { src: '/shots/goertek-school/class.jpg', alt: '学生们围坐在木桌旁看大屏幕上的讲解', cap: '一起看讲解' },
+        ],
       },
       {
         id: 'xiangyin',
@@ -236,6 +248,17 @@ export const talk = {
         title: '北京相音堂',
         statusText: '进行中',
         lines: ['做中医五音疗法的健康科技公司。', '我是 AI 部门负责人，负责新产品开发，软件和硬件系统都做。'],
+      },
+      {
+        id: 'ai-course',
+        label: 'AI 通识课',
+        group: 'partner',
+        status: 'doing',
+        x: 360,
+        y: 560,
+        title: 'AI 通识课',
+        statusText: '进行中',
+        lines: ['面向职场人和高校老师的 AI 通识课。', '我是技术合伙人：讲课，也做课。'],
       },
       {
         id: 'traffic',
