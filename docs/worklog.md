@@ -194,3 +194,8 @@
   - 应激项目架构图加一条「算法服务 → App」，算法服务的说明写上结果回手机、也生成 PDF。
   - G School 首屏加一行「歌尔投资的 AI 教育项目」，数字条第一格放「歌尔投资」。新增「老师怎么用」：互动设计展平台（`HanGlen/classmate-arcade`，车主 2026-10-08 提交，和学习平台同一台服务器）。学生邀请码注册、网盘上传、发布到大厅；老师管理员账号看任何学生的网盘、下载、替学生发布；学生互相看不到，都出自它的 `网站说明.md`。两张截图是本地用演示账号和自画封面跑的，页上注明演示数据；线上地址、服务器 IP、邀请码没上页。
   - 新增「用了什么技术」：学习平台 React + Vite + D3 + Recharts（`frontend/package.json`），后端 FastAPI + SQLAlchemy + MySQL + JWT/bcrypt（`backend/requirements.txt`、`modules/database.py`、`modules/auth.py`），89 个接口是 `api.py` 里 `@app.get/post/put/delete/patch` 的个数，18 个 AI 角色是 `modules/` 下 10 个文件里 `Agent(` 的个数（2026-11-29 数）。大模型可切换 DeepSeek、OpenAI、Azure OpenAI、Anthropic 见 `config/model_config.json`。ChromaDB 只在依赖里、代码没用，没写。
+- 2026-12-06（车主：自我介绍关系图里 G School 拆成两件事，加北京相音堂）：
+  - G School 卡片改为「我是目前主要的开发和维护者」，不再写教学；G School 页「我做了什么」同步删掉教学那半句。
+  - 新增「歌尔学校 · 学生公司」：在歌尔学校进行的学生公司项目，车主是助教，负责实地辅助教学。连线挂在 G School 上（同属歌尔）。
+  - 新增「北京相音堂」：车主是 AI 部门负责人，也负责产品开发。网上搜不到这家公司和产品的公开资料，产品介绍等车主补。
+  - 以上都按车主 2026-12-06 在对话里的说法写；中英两版、首页和演讲 01 共用同一份节点数据。
