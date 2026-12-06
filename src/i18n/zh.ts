@@ -699,7 +699,7 @@ export const zh = {
       edges: [['users', 'web'], ['users', 'arcade'], ['web', 'api'], ['api', 'crew'], ['crew', 'llm'], ['api', 'db']],
     },
     meTitle: '我做什么',
-    meLead: '我是这个项目主要推进的人，平台的开发和维护都由我来做；互动设计展平台是我做的；同时在歌尔学校教学。',
+    meLead: '我是这个项目主要推进的人，平台的开发和维护都由我来做；互动设计展平台是我做的。',
     teamImg: '/shots/talk/gschool-team.jpg',
     teamCap: 'G School 团队背景（取自项目介绍）',
   },
