@@ -258,7 +258,7 @@ export const talk = {
         y: 560,
         title: 'AI 通识课',
         statusText: '进行中',
-        lines: ['面向职场人和高校老师的 AI 通识课。', '我是技术合伙人：讲课，也做课。'],
+        lines: ['面向职场人和高校老师的 AI 通识课。', '我讲课，也做课。'],
       },
       {
         id: 'traffic',
