@@ -9,10 +9,9 @@ import { talkBj } from '../../../i18n/talk-beijing';
 const p = talkBj.power;
 const L = p.items;
 /** 把以前、现在按「钱 / 时间 / 人」对齐成行 */
-const rows = (l: (typeof L)[number]) => {
-  const keys = [...new Set([...l.before.map((r) => r.k), ...l.after.map((r) => r.k)])];
-  return keys.map((k) => ({ k, b: l.before.find((r) => r.k === k)?.v, a: l.after.find((r) => r.k === k)?.v }));
-};
+const rows = (l: (typeof L)[number]) => l.before.map((r) => ({ k: r.k, b: r.v, a: l.after.find((x) => x.k === r.k)?.v }));
+/** 只有「现在」、没有对照数的项：不进表，放表下面一行 */
+const extras = (l: (typeof L)[number]) => l.after.filter((r) => !l.before.some((x) => x.k === r.k));
 ---
 
 <section class="slide t-slide bjpow" data-slide data-notes={p.notes + ' ' + L.map((l) => `【${l.tab}】${l.plain} ${l.notes}`).join(' ')} aria-labelledby="bjpow-title">
@@ -98,6 +97,19 @@ const rows = (l: (typeof L)[number]) => {
               </p>
               <h3 class="serif">{l.title}</h3>
             </div>
+            {l.ask && (
+              <div class="ask">
+                <p class="q serif">{l.ask}</p>
+                {l.quote && (
+                  <blockquote>
+                    <p class="serif">「{l.quote.text}」</p>
+                    <footer>{l.quote.by}</footer>
+                  </blockquote>
+                )}
+              </div>
+            )}
+            {rows(l).length > 0 && (
+              <div class="cmp">
             <table>
               <thead>
                 <tr>
@@ -121,6 +133,18 @@ const rows = (l: (typeof L)[number]) => {
                 ))}
               </tbody>
             </table>
+                {extras(l).length > 0 && (
+                  <p class="extra">
+                    {extras(l).map((r) => (
+                      <span>
+                        <em>{r.k}</em>
+                        <b class="serif">{r.v}</b>
+                      </span>
+                    ))}
+                  </p>
+                )}
+              </div>
+            )}
             <div class="more" data-more>
               <button type="button" class="more-btn" data-more-btn aria-expanded="false">{p.moreK}</button>
               <ul>{l.more.map((m) => <li>{m}</li>)}</ul>
@@ -334,12 +358,12 @@ const rows = (l: (typeof L)[number]) => {
     flex-wrap: wrap;
     align-items: baseline;
     gap: 4px 14px;
-    font-size: clamp(15px, 1.25vw, 24px);
-    color: var(--ink-3);
+    font-size: clamp(16px, 1.4vw, 27px);
+    color: var(--ink-2);
   }
 
   .nm b {
-    font-size: 1.25em;
+    font-size: 1.2em;
     font-weight: 600;
     color: var(--accent-ink);
   }
@@ -369,11 +393,11 @@ const rows = (l: (typeof L)[number]) => {
 
   thead th {
     padding: 0 0 clamp(6px, 1vh, 12px);
-    font-size: clamp(14px, 1.15vw, 21px);
+    font-size: clamp(15px, 1.3vw, 25px);
     font-weight: 600;
     letter-spacing: 0.14em;
     text-align: left;
-    color: var(--ink-3);
+    color: var(--ink-2);
   }
 
   thead th em {
@@ -395,10 +419,10 @@ const rows = (l: (typeof L)[number]) => {
   tbody th {
     width: 4.5em;
     padding-right: 1em;
-    font-size: clamp(15px, 1.25vw, 23px);
+    font-size: clamp(16px, 1.4vw, 27px);
     font-weight: 500;
     text-align: left;
-    color: var(--ink-3);
+    color: var(--ink-2);
     white-space: nowrap;
   }
 
@@ -425,6 +449,10 @@ const rows = (l: (typeof L)[number]) => {
 
   /* 没有配图：左边对照表，右边细讲 */
   @media (min-width: 901px) {
+    .case:not(.has-img) .cmp {
+      display: flex;
+      flex-direction: column;
+    }
     .case:not(.has-img) .tell {
       display: grid;
       grid-template-columns: max-content minmax(0, 1fr);
@@ -467,7 +495,69 @@ const rows = (l: (typeof L)[number]) => {
   .was {
     width: 38%;
     padding-right: 0.5em;
-    color: var(--ink-3);
+    color: var(--ink-2);
+    font-weight: 500;
+  }
+
+  .extra {
+    margin: 0;
+    padding-top: clamp(10px, 1.8vh, 20px);
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px clamp(20px, 2.6vw, 48px);
+  }
+
+  .extra span {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.6em;
+  }
+
+  .extra em {
+    font-style: normal;
+    font-size: clamp(15px, 1.25vw, 23px);
+    color: var(--ink-2);
+  }
+
+  .extra b {
+    font-size: clamp(20px, 1.9vw, 36px);
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .ask {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(14px, 2.6vh, 30px);
+  }
+
+  .q {
+    margin: 0;
+    padding-left: 0.7em;
+    border-left: 3px solid var(--accent);
+    font-size: clamp(20px, 1.9vw, 36px);
+    line-height: 1.4;
+    color: var(--ink);
+  }
+
+  blockquote {
+    margin: 0;
+  }
+
+  blockquote p {
+    margin: 0;
+    font-size: clamp(22px, 2.2vw, 42px);
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--accent);
+    text-wrap: pretty;
+  }
+
+  blockquote footer {
+    margin-top: 8px;
+    font-size: clamp(15px, 1.25vw, 23px);
+    color: var(--ink-2);
   }
 
   .arrow {
