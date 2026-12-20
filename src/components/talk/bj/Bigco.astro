@@ -1,150 +1,244 @@
 ---
 /**
- * 北京分享 03 最会用 AI 的公司：每家一张卡，一个大数 + 一句大白话；← → 或悬停一张张讲，讲过的保持亮着。
+ * 北京分享 03 最会用 AI 的公司：分步页，一步一家公司，一屏一个大数加一张按真实比例画的小图。
+ * 图的四种画法：cells（人 × 月的格子）、dots（一个点 = 100）、share（几份里占几份）、span（两段时间）。
+ * 各家口径不同，一家一个数，不互相比。细节在讲者备注，出处在页脚。
  */
 import { talkBj } from '../../../i18n/talk-beijing';
 
 const b = talkBj.bigco;
+const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 ---
 
-<section class="slide t-slide bjco" data-slide data-notes={b.notes} aria-labelledby="bjco-title">
+<section class="slide t-slide bjco" data-slide data-notes={b.notes + ' ' + b.items.map((it) => `【${it.org}】${it.line}`).join(' ')} aria-labelledby="bjco-title">
   <header class="t-head">
     <p class="no">{b.no}</p>
     <h2 id="bjco-title">{b.title}</h2>
     <p class="lead">{b.lead}</p>
   </header>
 
-  <div class="body t-body" data-stepper data-hover>
-    <ol role="tablist" aria-label={b.title} style={`--n:${b.items.length}`}>
+  <div class="body t-body t-steps" data-stepper style={`--n: ${b.items.length}`}>
+    <ol class="line" role="tablist" aria-label={b.title}>
       {
         b.items.map((it, i) => (
           <li>
             <button type="button" role="tab" data-step aria-selected={i === 0 ? 'true' : 'false'}>
-              <span class="org">
-                <b>{it.org}</b>
-                {it.what && <em>{it.what}</em>}
-              </span>
-              <strong class="serif">{it.big}</strong>
-              <span class="k">{it.k}</span>
-              <span class="ln">{it.line}</span>
-              <span class="src">{it.src}</span>
+              <i aria-hidden="true">{i + 1}</i>
+              <span>{it.org}</span>
             </button>
           </li>
         ))
       }
     </ol>
+
+    {
+      b.items.map((it, i) => (
+        <article class="co" data-pane={String(i)} hidden={i !== 0}>
+          <div class="say">
+            <p class="org">
+              {it.org}
+              {it.what && <em>{it.what}</em>}
+            </p>
+            <p class="big serif">{it.big}</p>
+            <p class="k">{it.k}</p>
+          </div>
+
+          <div class={`fig ${it.fig.kind}`} role="img" aria-label={`${it.big}，${it.k}`}>
+            {it.fig.kind === 'cells' && (
+              <>
+                <div class="blk" style={`--c:${it.fig.a.cols}`}>
+                  <div class="grid" style={`--c:${it.fig.a.cols}; --r:${it.fig.a.rows}`} />
+                  <p>{it.fig.a.label}</p>
+                </div>
+                <div class="blk on" style={`--c:${it.fig.a.cols}`}>
+                  <div class="grid" style={`--c:${it.fig.b.cols}; --r:${it.fig.b.rows}`} />
+                  <p>{it.fig.b.label}</p>
+                </div>
+              </>
+            )}
+            {it.fig.kind === 'dots' && (
+              <>
+                <div class="grp">
+                  <div class="dots">{range(it.fig.a.n).map(() => <i />)}</div>
+                  <p>{it.fig.a.label}</p>
+                </div>
+                <div class="grp on">
+                  <div class="dots">{range(it.fig.b.n).map(() => <i />)}</div>
+                  <p>{it.fig.b.label}</p>
+                </div>
+              </>
+            )}
+            {it.fig.kind === 'share' && (
+              <>
+                <div class="parts" style={`--n:${it.fig.of}`}>{range(it.fig.of).map((j) => <i class={j < it.fig.on ? 'on' : undefined} />)}</div>
+                <p>{it.fig.label}</p>
+              </>
+            )}
+            {it.fig.kind === 'span' && (
+              <>
+                <div class="sp">
+                  <span style={`--w:${(it.fig.a.n / Math.max(it.fig.a.n, it.fig.b.n)) * 100}%`} />
+                  <p>{it.fig.a.label}</p>
+                </div>
+                <div class="sp on">
+                  <span style={`--w:${(it.fig.b.n / Math.max(it.fig.a.n, it.fig.b.n)) * 100}%`} />
+                  <p>{it.fig.b.label}</p>
+                </div>
+              </>
+            )}
+          </div>
+
+          <p class="t-src">
+            <b>{b.srcK}</b> {it.src}
+          </p>
+        </article>
+      ))
+    }
   </div>
 </section>
 
 <style>
-  .body {
+  .co {
     flex: 1;
     min-height: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-  }
-
-  ol {
-    list-style: none;
-    margin: 0;
-    padding: 0;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(14px, 1.8vw, 36px);
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    gap: clamp(12px, 2vh, 24px) clamp(28px, 4.4vw, 88px);
+    align-items: center;
   }
 
-  li {
-    display: flex;
+  .co[hidden] {
+    display: none;
   }
 
-  button {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: clamp(6px, 1vh, 12px);
-    height: 100%;
-    padding: clamp(14px, 1.6vw, 30px);
-    font: inherit;
-    text-align: left;
-    color: var(--ink-2);
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-top: 4px solid var(--line-2);
-    border-radius: var(--r);
-    box-shadow: var(--shadow);
-    cursor: pointer;
-    opacity: 0.4;
-    transition: opacity 0.4s var(--ease), transform 0.4s var(--ease), border-color 0.3s;
-  }
-
-  button.seen {
-    opacity: 1;
-  }
-
-  button[aria-selected='true'] {
-    border-top-color: var(--accent);
-    transform: translateY(-6px);
+  .say p {
+    margin: 0;
   }
 
   .org {
     display: flex;
     align-items: baseline;
-    gap: 10px;
-  }
-
-  .org b {
-    font-size: clamp(20px, 1.8vw, 32px);
+    gap: 12px;
+    font-size: clamp(20px, 1.9vw, 36px);
     font-weight: 600;
-    color: var(--ink);
   }
 
   .org em {
     font-style: normal;
-    font-size: clamp(14px, 1.1vw, 19px);
+    font-weight: 400;
+    font-size: 0.7em;
     color: var(--ink-3);
   }
 
-  strong {
-    margin-top: clamp(4px, 1vh, 12px);
-    font-size: clamp(34px, 4.2vw, 80px);
+  .big {
+    margin: clamp(8px, 1.6vh, 20px) 0 !important;
+    font-size: clamp(52px, 7vw, 136px);
     font-weight: 600;
     line-height: 1;
     color: var(--accent);
     white-space: nowrap;
+    font-variant-numeric: tabular-nums;
   }
 
   .k {
-    font-size: clamp(16px, 1.35vw, 24px);
+    max-width: 14em;
+    font-size: clamp(22px, 2.3vw, 44px);
     font-weight: 600;
-    line-height: 1.35;
-    color: var(--ink);
+    line-height: 1.3;
+    text-wrap: balance;
   }
 
-  .ln {
-    font-size: clamp(14px, 1.05vw, 19px);
-    line-height: 1.5;
+  .fig {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(16px, 3vh, 36px);
+    --off: var(--line-2);
   }
 
-  .src {
-    margin-top: auto;
-    padding-top: 6px;
-    font-size: clamp(12px, 0.8vw, 13px);
-    line-height: 1.45;
-    color: var(--ink-3);
+  .fig p {
+    margin: 10px 0 0;
+    font-size: clamp(15px, 1.3vw, 24px);
+    color: var(--ink-2);
+  }
+
+  .fig .on p {
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+
+  /* 人 × 月：一格是一个人干一个月，两块用同一个格子大小 */
+  .cells .grid {
+    --cell: calc(100% / var(--c));
+    width: 100%;
+    aspect-ratio: var(--c) / var(--r);
+    background-color: var(--off);
+    background-image:
+      linear-gradient(to right, var(--bg) 1.5px, transparent 1.5px),
+      linear-gradient(to bottom, var(--bg) 1.5px, transparent 1.5px);
+    background-size: calc(100% / var(--c)) calc(100% / var(--r));
+  }
+
+  .cells .on .grid {
+    width: calc(100% * 6 / 40);
+    background-color: var(--accent);
+  }
+
+  .dots .dots {
+    display: grid;
+    grid-template-columns: repeat(43, 1fr);
+    gap: clamp(2px, 0.3vw, 5px);
+  }
+
+  .dots i {
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--ink-3);
+  }
+
+  .dots .on i {
+    background: var(--accent);
+  }
+
+  .share .parts {
+    display: grid;
+    grid-template-columns: repeat(var(--n), 1fr);
+    gap: clamp(6px, 0.8vw, 14px);
+  }
+
+  .share i {
+    height: clamp(72px, 16vh, 180px);
+    border-radius: var(--r-sm);
+    background: var(--off);
+  }
+
+  .share i.on {
+    background: var(--accent);
+  }
+
+  .span .sp span {
+    display: block;
+    width: var(--w);
+    min-width: 6px;
+    height: clamp(28px, 5vh, 56px);
+    border-radius: 4px;
+    background: var(--off);
+  }
+
+  .span .sp.on span {
+    background: var(--accent);
+  }
+
+  .t-src {
+    grid-column: 1 / -1;
   }
 
   @media (max-width: 900px) {
-    ol {
+    .co {
       grid-template-columns: 1fr;
     }
-    button {
-      min-height: 0;
-      opacity: 1;
-    }
-    strong {
-      margin-top: 8px;
+    .dots .dots {
+      grid-template-columns: repeat(22, 1fr);
     }
   }
 </style>
