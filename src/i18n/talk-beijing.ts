@@ -151,6 +151,7 @@ export const talkBj = {
           { k: '人', v: '1 个人' },
           { k: '时间', v: '2 天' },
         ],
+        img: { src: '/shots/talk/bj/kalshi.jpg', alt: '广告里的一帧：一群人在户外欢呼，有人坐在充气鳄鱼上，画面全是 AI 生成的', cap: '图：Kalshi 广告截图，经 PetaPixel 2025-06-12' },
         more: [
           '30 秒里没有一个真演员：新娘开高尔夫球车逃警察、农民泡在一池子鸡蛋里、外星人喝啤酒',
           '一个人用谷歌的视频 AI「Veo 3」生成了三四百段，挑出 15 段剪成片',
@@ -169,6 +170,7 @@ export const talkBj = {
         was: '纯手工',
         before: [{ k: '速度', v: '一个月 1 集' }],
         after: [{ k: '速度', v: '一个月 3 集' }],
+        img: { src: '/shots/talk/bj/poem.jpg', alt: '《千秋诗颂》的四个画面：古装人物、山水、白鹅和楼阁，都是 AI 生成的国风动画', cap: '图：央视网 2024-02-26' },
         more: [
           '中国第一部 AI 生成的动画片，26 集，每集约 7 分钟，讲的都是语文课本里的古诗',
           '《咏鹅》那一集：白鹅伸长脖子朝天叫，就是「鹅鹅鹅，曲项向天歌」',
@@ -193,6 +195,7 @@ export const talkBj = {
           { k: '钱', v: '不到传统的 1/10' },
           { k: '时间', v: '立项到开播 3 个月' },
         ],
+        img: { src: '/shots/talk/bj/xiyou.jpg', alt: '《后西游记》海报：孙小圣从小猴子长成披甲的齐天大圣，三张并排', cap: '图：芒果 TV 宣传图，经新华网 2026-08-31' },
         more: [
           '30 集、每集 40 分钟，画面全部由 AI 生成',
           '总导演李东珅的原话：我们用 100 人，做了传统意义上 2,000 人的活',
@@ -218,6 +221,7 @@ export const talkBj = {
           { k: '人', v: '1 个人' },
         ],
         art: 'chart',
+        img: { src: '/shots/talk/bj/xania.jpg', alt: 'AI 歌手 Xania Monet 的专辑封面，这个人是 AI 生成的，现实里不存在', cap: '图：Xania Monet 专辑封面（Apple Music）' },
         more: [
           '「歌手」是 AI 生成的，现实里不存在',
           '歌词是美国密西西比州一位写诗的女士写的，曲子和演唱都交给 AI',
@@ -242,6 +246,7 @@ export const talkBj = {
           { k: '时间', v: '约 3 小时' },
           { k: '人', v: '1 个人，边聊边做' },
         ],
+        img: { src: '/shots/talk/bj/fly.jpg', alt: '网页游戏 fly.pieter.com 的画面：小飞机在机场跑道上空，周围有别的玩家的飞机和飞艇', cap: '图：作者 Pieter Levels 博客' },
         more: [
           '打开网页就能开飞机，旁边的飞机全是真人在开',
           '作者说自己以前从没做过游戏，是一边跟 AI 聊天一边做出来的',
