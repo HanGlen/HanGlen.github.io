@@ -6,15 +6,34 @@
  */
 import { talkBj } from '../../../i18n/talk-beijing';
 
-const b = talkBj.bigco;
+interface Props {
+  /** 03 用 bigco，04 用 byd，两页同一套版式 */
+  from?: 'bigco' | 'byd';
+}
+const { from = 'bigco' } = Astro.props;
+const b = talkBj[from];
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+const tid = `bjco-${b.no}`;
+/** 荷塘：30×16 格，一格一片叶子；铺开的先后顺序用固定的伪随机数排，每次构建都一样 */
+const POND = 480;
+const order = (() => {
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const idx = range(POND).map((i) => ({ i, r: rnd() }));
+  idx.sort((x, y) => x.r - y.r);
+  const rank = new Array<number>(POND);
+  idx.forEach((o, k) => (rank[o.i] = k));
+  return rank;
+})();
+const pond = 'pond' in b ? b.pond : null;
+const curve = 'curve' in b ? b.curve : null;
 ---
 
-<section class="slide t-slide bjco" data-slide data-notes={b.notes + ' ' + b.items.map((it) => `【${it.org}】${it.line}`).join(' ')} aria-labelledby="bjco-title">
+<section class="slide t-slide bjco" data-slide data-notes={b.notes + ' ' + b.items.map((it) => `【${it.tab}】${it.more.join('；')}`).join(' ')} aria-labelledby={tid}>
   <header class="t-head">
     <p class="no">{b.no}</p>
-    <h2 id="bjco-title">{b.title}</h2>
-    <p class="lead">{b.lead}</p>
+    <h2 id={tid}>{b.title}</h2>
+    {b.lead && <p class="lead">{b.lead}</p>}
   </header>
 
   <div class="body t-body t-steps" data-stepper style={`--n: ${b.items.length}`}>
@@ -24,7 +43,7 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i);
           <li>
             <button type="button" role="tab" data-step aria-selected={i === 0 ? 'true' : 'false'}>
               <i aria-hidden="true">{i + 1}</i>
-              <span>{it.org}</span>
+              <span>{it.tab}</span>
             </button>
           </li>
         ))
@@ -39,8 +58,12 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i);
               {it.org}
               {it.what && <em>{it.what}</em>}
             </p>
-            <p class="big serif">{it.big}</p>
+            <p class={`big serif${it.big.length > 8 ? ' long' : ''}`}>{it.big}</p>
             <p class="k">{it.k}</p>
+            <div class="more" data-more>
+              <button type="button" class="more-btn" data-more-btn aria-expanded="false">{b.moreK}</button>
+              <ul>{it.more.map((m) => <li>{m}</li>)}</ul>
+            </div>
           </div>
 
           <div class={`fig ${it.fig.kind}`} role="img" aria-label={`${it.big}，${it.k}`}>
@@ -74,6 +97,56 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i);
                 <p>{it.fig.label}</p>
               </>
             )}
+            {it.fig.kind === 'pond' && pond && (
+              <div class="pondbox" data-pond data-day-tpl={pond.day} data-cover-tpl={pond.cover}>
+                <p class="read serif">
+                  <b data-pond-day>{pond.day.replace('{d}', '30')}</b>
+                  <span data-pond-cover>{pond.cover.replace('{p}', '100%')}</span>
+                </p>
+                <div class="water" aria-hidden="true">{order.map((r) => <i data-r={r} />)}</div>
+                <div class="ctl">
+                  <input type="range" min="1" max="30" value="30" step="1" aria-label={pond.drag} data-pond-range />
+                  <button type="button" data-pond-replay>{pond.replay}</button>
+                </div>
+                <p>{pond.cap}</p>
+              </div>
+            )}
+            {it.fig.kind === 'curve' && curve && (
+              <figure class="curvebox">
+                <svg viewBox="0 0 520 300" role="img" aria-label={curve.cap}>
+                  <line class="ax" x1="40" y1="260" x2="500" y2="260" />
+                  <line class="ax" x1="40" y1="20" x2="40" y2="260" />
+                  <path class="ln" d="M40 252 L120 251 L200 252 L280 250 L340 247 L380 236 L410 190 L440 100 L470 52 L500 40" />
+                  {[
+                    [40, 252], [120, 251], [200, 252], [280, 250], [340, 247],
+                  ].map(([x, y]) => <circle class="pt" cx={x} cy={y} r="6" />)}
+                  {[
+                    [410, 190], [440, 100], [470, 52], [500, 40],
+                  ].map(([x, y]) => <circle class="pt on" cx={x} cy={y} r="7" />)}
+                  <text class="lb" x="150" y="232">{curve.flat}</text>
+                  <text class="lb on" x="424" y="96" text-anchor="end">{curve.jump}</text>
+                  <text class="axl" x="500" y="288" text-anchor="end">{curve.x} →</text>
+                  <text class="axl" x="48" y="30">{curve.y}</text>
+                </svg>
+                <figcaption>{curve.cap}</figcaption>
+              </figure>
+            )}
+            {it.fig.kind === 'chips' && (
+              <>
+                <ul class="chiplist">{it.fig.list.map((c) => <li>{c}</li>)}</ul>
+                <p>{it.fig.label}</p>
+              </>
+            )}
+            {it.fig.kind === 'facts' && (
+              <ul class="factlist">
+                {it.fig.list.map((c) => (
+                  <li>
+                    <b class="serif">{c.v}</b>
+                    <span>{c.k}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
             {it.fig.kind === 'span' && (
               <>
                 <div class="sp">
@@ -102,7 +175,7 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i);
     flex: 1;
     min-height: 0;
     display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
     grid-template-rows: 1fr auto;
     gap: clamp(12px, 2vh, 24px) clamp(28px, 4.4vw, 88px);
     align-items: center;
@@ -141,9 +214,13 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i);
     font-variant-numeric: tabular-nums;
   }
 
+  .big.long {
+    font-size: clamp(40px, 5vw, 96px);
+  }
+
   .k {
-    max-width: 14em;
-    font-size: clamp(22px, 2.3vw, 44px);
+    max-width: 18em;
+    font-size: clamp(20px, 1.9vw, 36px);
     font-weight: 600;
     line-height: 1.3;
     text-wrap: balance;
@@ -229,6 +306,184 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i);
     background: var(--accent);
   }
 
+  .read {
+    margin: 0 !important;
+    display: flex;
+    align-items: baseline;
+    gap: 0.6em;
+    font-size: clamp(24px, 2.4vw, 46px) !important;
+    font-weight: 600;
+    color: var(--ink) !important;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .read span {
+    color: var(--accent);
+  }
+
+  .water {
+    display: grid;
+    grid-template-columns: repeat(30, 1fr);
+    gap: 2px;
+    padding: clamp(8px, 1vw, 16px);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    background: var(--bg-2);
+  }
+
+  .water i {
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--line);
+    transition: background-color 0.25s, transform 0.25s;
+  }
+
+  .water i.on {
+    background: var(--accent);
+    transform: scale(1.12);
+  }
+
+  .ctl {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .ctl input {
+    flex: 1;
+    accent-color: var(--accent);
+  }
+
+  .ctl button {
+    padding: 0.3em 0.9em;
+    border: 1px solid var(--line-2);
+    border-radius: var(--r-pill);
+    background: transparent;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: clamp(14px, 1.1vw, 20px);
+    cursor: pointer;
+  }
+
+  .ctl button:hover,
+  .ctl button:focus-visible {
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .pondbox {
+    max-width: 78vh;
+    margin-inline: auto;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(8px, 1.4vh, 16px);
+  }
+
+  .curvebox {
+    margin: 0;
+  }
+
+  .curvebox svg {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .curvebox figcaption {
+    margin-top: 8px;
+    font-size: clamp(13px, 0.95vw, 16px);
+    color: var(--ink-3);
+  }
+
+  .ax {
+    stroke: var(--line-2);
+    stroke-width: 1.5;
+  }
+
+  .ln {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 4;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  .pt {
+    fill: var(--ink-3);
+  }
+
+  .pt.on {
+    fill: var(--accent);
+  }
+
+  .lb {
+    font-size: 20px;
+    font-weight: 600;
+    fill: var(--ink-3);
+  }
+
+  .lb.on {
+    fill: var(--accent-ink);
+    font-size: 24px;
+  }
+
+  .axl {
+    font-size: 15px;
+    fill: var(--ink-3);
+  }
+
+  .chiplist,
+  .factlist {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .chiplist {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(8px, 1vw, 16px);
+  }
+
+  .chiplist li {
+    padding: clamp(14px, 2.4vh, 28px) 0.6em;
+    border: 1.5px solid var(--accent);
+    border-radius: var(--r-sm);
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    font-size: clamp(18px, 1.7vw, 32px);
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .factlist {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(14px, 3vh, 36px);
+  }
+
+  .factlist li {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: clamp(12px, 2vh, 24px);
+    border-top: 1px solid var(--line);
+  }
+
+  .factlist b {
+    font-size: clamp(34px, 3.8vw, 72px);
+    font-weight: 600;
+    line-height: 1.05;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .factlist span {
+    font-size: clamp(16px, 1.4vw, 26px);
+    color: var(--ink-2);
+  }
+
   .t-src {
     grid-column: 1 / -1;
   }
@@ -242,3 +497,50 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i);
     }
   }
 </style>
+
+<script>
+  // 荷塘：第 d 天盖住 2^(d-30)。进到这一步自动从第 1 天走到第 30 天，也可以拖动或点「重放」
+  document.querySelectorAll<HTMLElement>('[data-pond]').forEach((box) => {
+    const cells = [...box.querySelectorAll<HTMLElement>('.water i')].sort((a, b) => +a.dataset.r! - +b.dataset.r!);
+    const range = box.querySelector<HTMLInputElement>('[data-pond-range]')!;
+    const dayEl = box.querySelector<HTMLElement>('[data-pond-day]')!;
+    const covEl = box.querySelector<HTMLElement>('[data-pond-cover]')!;
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    let timer = 0;
+    const show = (d: number) => {
+      const f = Math.pow(2, d - 30);
+      const n = Math.max(1, Math.round(f * cells.length));
+      cells.forEach((c, i) => c.classList.toggle('on', i < n));
+      const pct = f * 100;
+      dayEl.textContent = box.dataset.dayTpl!.replace('{d}', String(d));
+      covEl.textContent = box.dataset.coverTpl!.replace('{p}', pct >= 10 ? `${Math.round(pct)}%` : pct >= 1 ? `${pct.toFixed(1)}%` : '不到 1%');
+      range.value = String(d);
+    };
+    const play = () => {
+      clearTimeout(timer);
+      if (still.matches) return show(29);
+      let d = 1;
+      const tick = () => {
+        show(d);
+        if (d >= 30) return;
+        // 前面走得快，最后五天放慢，让人看清「一下子就满了」
+        timer = window.setTimeout(tick, d < 24 ? 110 : 650);
+        d++;
+      };
+      tick();
+    };
+    range.addEventListener('input', () => {
+      clearTimeout(timer);
+      show(+range.value);
+    });
+    // 滑块上的 ← → 是调天数，不让分步页拿去切步
+    range.addEventListener('keydown', (e) => e.stopPropagation());
+    box.querySelector('[data-pond-replay]')!.addEventListener('click', play);
+    const pane = box.closest<HTMLElement>('[data-pane]');
+    const root = box.closest<HTMLElement>('[data-stepper]');
+    root?.addEventListener('step', (e) => {
+      if (String((e as CustomEvent).detail) === pane?.dataset.pane || (e as CustomEvent).detail?.index === +pane!.dataset.pane!) play();
+    });
+    show(30);
+  });
+</script>

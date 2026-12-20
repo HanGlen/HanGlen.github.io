@@ -8,7 +8,6 @@ import Cover from '../talk/bj/Cover.astro';
 import Network from '../talk/Network.astro';
 import Power from '../talk/bj/Power.astro';
 import Bigco from '../talk/bj/Bigco.astro';
-import Byd from '../talk/bj/Byd.astro';
 import Firm from '../talk/bj/Firm.astro';
 import End from '../talk/bj/End.astro';
 import { talkBj } from '../../i18n/talk-beijing';
@@ -19,7 +18,121 @@ import { talkBj } from '../../i18n/talk-beijing';
   <Network />
   <Power />
   <Bigco />
-  <Byd />
+  <Bigco from="byd" />
   <Firm />
   <End />
 </Deck>
+
+<script>
+  // 细讲：每个案例藏着几句细节。鼠标移到案例上、点「细讲」或按 D 显示
+  const toggle = (box: Element | null, on?: boolean) => {
+    if (!box) return;
+    const open = box.classList.toggle('open', on);
+    box.querySelector('[data-more-btn]')?.setAttribute('aria-expanded', String(open));
+  };
+  document.addEventListener('click', (e) => {
+    const btn = (e.target as Element).closest('[data-more-btn]');
+    if (btn) toggle(btn.closest('[data-more]'));
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key !== 'd' && e.key !== 'D') return;
+    const slide = document.querySelector('[data-slide].is-current') ?? document;
+    toggle(slide.querySelector('[data-pane]:not([hidden]) [data-more], [data-pane]:not([hidden])[data-more]'));
+  });
+</script>
+
+<style is:global>
+  /* 细讲层：平时只有一个小按钮，位置一直留着，显示时不挤动别的东西 */
+  [data-more] {
+    margin-top: clamp(8px, 1.4vh, 18px);
+  }
+
+  [data-more] .more-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    padding: 0.3em 0.9em;
+    border: 1px solid var(--line-2);
+    border-radius: var(--r-pill);
+    background: transparent;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: clamp(14px, 1.1vw, 20px);
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+  }
+
+  [data-more] .more-btn::after {
+    content: '+';
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  [data-more].open .more-btn::after {
+    content: '−';
+  }
+
+  [data-more] .more-btn:hover,
+  [data-more] .more-btn:focus-visible {
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  [data-more] ul {
+    list-style: none;
+    margin: clamp(10px, 1.6vh, 18px) 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(6px, 1vh, 12px);
+    max-width: 46em;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.3s var(--ease), transform 0.3s var(--ease);
+  }
+
+  [data-more] li {
+    position: relative;
+    padding-left: 1.1em;
+    font-size: clamp(16px, 1.3vw, 25px);
+    line-height: 1.4;
+    color: var(--ink);
+  }
+
+  [data-more] li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.62em;
+    width: 0.4em;
+    height: 0.4em;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  [data-more].open ul,
+  [data-more]:hover ul,
+  [data-pane]:hover [data-more] ul,
+  [data-more]:focus-within ul {
+    opacity: 1;
+    transform: none;
+  }
+
+  @media (max-width: 900px) {
+    [data-more] .more-btn {
+      display: none;
+    }
+    [data-more] ul {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-more] ul {
+      transition: none;
+      transform: none;
+    }
+  }
+</style>
