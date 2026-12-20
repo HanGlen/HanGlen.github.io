@@ -6,15 +6,15 @@ export const en: Content = {
 
   home: {
     title: 'Ruihan Li',
-    description: 'Ruihan Li built a tabletop RPG mini program with 15.2k users to date. AI has written its code from the first line.',
+    description: 'Ruihan Li: one person running an AI engineering team. At BYD, used ten times more AI than anyone else in a 40-person department; built a tabletop RPG mini program with 15.2k users, all of its code written by AI.',
     hello: 'Ruihan Li · AI application engineer',
     line: 'One person.\nAn AI engineering team.',
-    sub: 'I built a tabletop RPG mini program with 15.2k users to date, and AI has written its code from the first line. Today a crew of AI agents (Claude, Codex, Cursor and more) runs it on 8 scheduled shifts; I bring ideas, approve plans and ship releases.',
+    sub: 'Building a product used to take a whole team. I hand the coding, testing, reviews and releases to a crew of AI agents and keep the direction and the final call; that is how my tabletop RPG mini program reached 15.2k users, and how at BYD I used ten times more AI than anyone else in my department.',
     proof: [
-      { v: '1,839', k: 'PRs written and merged by AI', src: 'Merge log of the mini program dev branch, Jun 17 to Nov 18' },
-      { v: '808', k: 'PRs merged in the busiest 30 days', src: 'dev branch merge log: Oct 12 to Nov 10, 27 a day on average' },
-      { v: '8', k: 'scheduled AI shifts', src: 'The 7 jobs in the mini program’s routine table, plus the business-analytics patrol' },
-      { v: '2.5 h', k: 'from player feedback to merged fix', src: 'Issue #2593 filed 08:50, PR #2598 merged 11:21' },
+      { v: '15.2k', k: 'mini program users, all code written by AI', src: 'WeChat Official Platform, as of Nov 18, 2026' },
+      { v: '1,839', k: 'code changes written and merged by AI', src: 'Merge log of the mini program dev branch (one PR each), Jun 17 to Nov 18' },
+      { v: '10×', k: 'my AI usage at BYD, against the runner-up in my department', src: 'Department token-usage ranking, during my time at BYD (Jul 2025 – Jul 2026)' },
+      { v: '2.5 h', k: 'from a player’s complaint to a working fix', src: 'Issue #2593 filed 08:50, PR #2598 merged 11:21' },
     ],
     field: {
       hint: 'Scroll — watch them line up by day',
@@ -744,11 +744,12 @@ export const en: Content = {
 
   about: {
     title: 'About · Ruihan Li',
-    description: 'Experience, skills and contact for Ruihan Li.',
+    description: 'Ruihan Li: one person running an AI engineering team. Experience, skills and contact.',
     name: 'Ruihan Li',
     bio: [
-      'B.Eng. in Electronic Information Engineering and M.Eng. in Electronic Information, both from [Xidian University](https://www.xidian.edu.cn). I wrote Java backends at Huawei OD and spent a year as a senior systems engineer at [BYD](https://www.byd.com).',
-      'In 2022 I started a tabletop RPG mini program, [Lathander D&D Assistant](/en/work/dnd/). AI has written its code from the first line, and today a crew of AI agents maintains it; I bring ideas, approve plans and ship releases.',
+      'I run an AI engineering team on my own. Coding, testing, reviews and releases, work that used to need a whole team, are split across several AI agents; I set the direction and sign off.',
+      'As a senior systems engineer at [BYD](https://www.byd.com), I brought AI into the team and used ten times more of it than anyone else in a 40-person department. Before that I wrote Java backends at Huawei OD; both my degrees are from [Xidian University](https://www.xidian.edu.cn).',
+      'My tabletop RPG mini program, [Lathander D&D Assistant](/en/work/dnd/), has 15.2k users and AI has written its code from the first line. I now lead AI at Beijing Xiangyintang, using AI to build the company’s mini programs, backends and software plans.',
       'I play D&D, own a Bambu Lab 3D printer, and run a small tabletop animation channel.',
     ],
     toCv: 'Jump to CV',
