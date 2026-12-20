@@ -56,6 +56,8 @@ export const talkBj = {
     ],
     stepLabel: '第 {n} 幕',
     legend: { me: '人', ai: 'AI', ok: '做成了', dead: '走不通', scope: '探索的范围' },
+    /** 画面角上的一行小字：讲法的出处 */
+    credit: '讲法参考 Anthropic《Evidence from scaling agents》2026-12-15 · 示意图',
     notes:
       '1.5 分钟。标题停两秒，然后按 → 一幕幕讲，每幕念屏幕上那一句。讲到第三幕补一句：大家平时问 AI 一个问题、它答一句，那是第二幕；现在最会用的人，是一次派出一队 AI。最后一幕落回标题：一个人，就是一个团队。画面是示意图，不是数据；讲法参考了 Anthropic 12 月 15 日那篇报告的开场。',
   },
