@@ -1,68 +1,56 @@
 ---
 /**
- * 北京分享封面：一张原创的示意动画。第一幕一个人派一个 AI，一次试一条路；
- * 按 → 第二幕同时派出 48 个 AI，各走各的路，有的走不通、有的做成了，够得着的范围变大。
- * 画面是示意，不是数据（讲者备注里写明）。尊重 prefers-reduced-motion：直接画终态。
+ * 北京分享封面：一块自己建模的三维山地，← → 一幕幕讲「一个人 → 一个人带一队 AI → 上山」。
+ * 第 0 幕是标题，后面七幕各一句（talkBj.cover.story）。下层 WebGL 画水墨地形，等高线只在探索过的范围里显出来；
+ * 上层 2D 画人、AI、范围、路线，镜头每一幕换一个机位。讲法参考 Anthropic 2026-12-15 那篇报告的开场，
+ * 画面和代码是自己做的；是示意图，不是数据。prefers-reduced-motion 时直接跳到每一幕的终态。
  */
 import { talkBj } from '../../../i18n/talk-beijing';
 
 const c = talkBj.cover;
-let ci = 0;
-const lines = c.title.split('\n').map((l) => {
-  let hot = false;
-  const out: { ch: string; hot: boolean }[] = [];
-  for (const ch of l) {
-    if (ch === '*') hot = !hot;
-    else out.push({ ch, hot });
-  }
-  return out;
-});
 const label = c.title.replace(/[\n*]/g, '');
+const titleLines = c.title.split('\n').map((l) => l.replace(/\*/g, ''));
 ---
 
 <section class="slide bjcover" data-slide data-notes={c.notes} aria-label="封面" data-stepper>
   <canvas class="cv" aria-hidden="true" data-bj-canvas></canvas>
+  <canvas class="cv" aria-hidden="true" data-bj-fx></canvas>
   <div class="inner">
-    <p class="eyebrow rise" style="--i:0">{c.eyebrow}</p>
-    <h1 aria-label={label}>
+    <div class="pane title" data-pane="0">
+      <p class="eyebrow">{c.eyebrow}</p>
+      <h1 aria-label={label}>
+        {titleLines.map((l) => <span aria-hidden="true">{l}</span>)}
+      </h1>
+      <p class="who"><b class="serif">{c.name}</b><span>{c.role}</span></p>
+    </div>
+    {
+      c.story.map(
+        (s, i) =>
+          i > 0 && (
+            <p class="pane cap serif" data-pane={String(i)} hidden>
+              {s.split('\n').map((l) => <span>{l}</span>)}
+            </p>
+          ),
+      )
+    }
+  </div>
+  <div class="bar">
+    <div class="dashes" role="tablist" aria-label="开场的八幕">
       {
-        lines.map((l) => (
-          <span class="ln" aria-hidden="true">
-            {l.map(({ ch, hot }) => (
-              <span class={hot ? 'ch hot' : 'ch'} style={`--i:${ci++}`}>
-                {ch}
-              </span>
-            ))}
-          </span>
-        ))
-      }
-    </h1>
-    <div class="scenes rise" style="--i:14" role="tablist" aria-label="示意图的两幕">
-      {
-        c.scenes.map((s, i) => (
-          <button type="button" role="tab" data-step aria-selected={i === 0 ? 'true' : 'false'}>
-            {s.tab}
-          </button>
+        c.story.map((_, i) => (
+          <button type="button" role="tab" data-step aria-selected={i === 0 ? 'true' : 'false'} aria-label={c.stepLabel.replace('{n}', String(i + 1))} />
         ))
       }
     </div>
-    {
-      c.scenes.map((s, i) => (
-        <p class="num" data-pane={String(i)} hidden={i !== 0}>
-          <b class="serif">{s.n}</b>
-          <span>{s.k}</span>
-        </p>
-      ))
-    }
-    <p class="who rise" style="--i:20"><b class="serif">{c.name}</b><span>{c.role}</span></p>
+    <p class="credit">{c.credit}</p>
+    <ul class="legend" aria-label="图例">
+      <li class="scope">{c.legend.scope}</li>
+      <li class="dead">{c.legend.dead}</li>
+      <li class="ok">{c.legend.ok}</li>
+      <li class="ai">{c.legend.ai}</li>
+      <li class="me">{c.legend.me}</li>
+    </ul>
   </div>
-  <ul class="legend rise" style="--i:24" aria-label="图例">
-    <li class="me">{c.legend.me}</li>
-    <li class="ai">{c.legend.ai}</li>
-    <li class="ok">{c.legend.ok}</li>
-    <li class="dead">{c.legend.dead}</li>
-    <li class="scope">{c.legend.scope}</li>
-  </ul>
 </section>
 
 <style>
@@ -81,23 +69,43 @@ const label = c.title.replace(/[\n*]/g, '');
     height: 100%;
   }
 
+  /* 左边留给字：地形往左淡进纸色 */
+  .bjcover::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(90deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 82%, transparent) 30%, transparent 52%);
+  }
+
   .inner {
+    z-index: 2;
     position: relative;
-    width: min(100%, 1600px);
-    margin: 0 auto;
+    width: 100%;
     padding: 0 var(--pad);
     pointer-events: none;
   }
 
-  .inner > * {
-    pointer-events: auto;
+  .pane[hidden] {
+    display: none;
+  }
+
+  .pane {
+    animation: cap-in 0.9s var(--ease) both;
+  }
+
+  @keyframes cap-in {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+      filter: blur(6px);
+    }
   }
 
   .eyebrow {
     margin: 0 0 clamp(16px, 2.4vh, 28px);
-    font-family: var(--mono);
-    font-size: clamp(13px, 1.1vw, 17px);
-    letter-spacing: 0.08em;
+    font-size: clamp(14px, 1.15vw, 20px);
     color: var(--accent-ink);
   }
 
@@ -105,85 +113,18 @@ const label = c.title.replace(/[\n*]/g, '');
     margin: 0;
     font-family: var(--serif);
     font-weight: 600;
-    font-size: clamp(44px, 6.6vw, 132px);
-    line-height: 1.06;
+    font-size: clamp(44px, 6.4vw, 128px);
+    line-height: 1.08;
     letter-spacing: -0.01em;
   }
 
-  .ln {
+  h1 span {
     display: block;
     white-space: nowrap;
   }
 
-  .ch {
-    display: inline-block;
-    opacity: 0;
-    transform: translateY(0.4em);
-    animation: up 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
-    animation-delay: calc(0.15s + var(--i) * 0.05s);
-  }
-
-  .ch.hot {
-    color: var(--accent);
-  }
-
-  .scenes {
-    margin: clamp(24px, 4.4vh, 52px) 0 0;
-    display: inline-flex;
-    padding: 4px;
-    border-radius: var(--r-pill);
-    border: 1px solid var(--line-2);
-    background: var(--card);
-  }
-
-  .scenes button {
-    font: inherit;
-    font-size: clamp(14px, 1.2vw, 21px);
-    padding: 0.45em 1.1em;
-    border: 0;
-    border-radius: var(--r-pill);
-    background: transparent;
-    color: var(--ink-2);
-    cursor: pointer;
-    transition: background 0.3s, color 0.3s;
-  }
-
-  .scenes button[aria-selected='true'] {
-    background: var(--ink);
-    color: var(--bg);
-  }
-
-  .scenes button:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-
-  .num {
-    margin: clamp(14px, 2.4vh, 28px) 0 0;
-    display: flex;
-    align-items: baseline;
-    gap: 14px;
-  }
-
-  .num[hidden] {
-    display: none;
-  }
-
-  .num b {
-    font-size: clamp(44px, 5.4vw, 104px);
-    font-weight: 600;
-    line-height: 1;
-    color: var(--accent);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .num span {
-    font-size: clamp(16px, 1.5vw, 26px);
-    color: var(--ink-2);
-  }
-
   .who {
-    margin: clamp(20px, 3.6vh, 44px) 0 0;
+    margin: clamp(24px, 4vh, 48px) 0 0;
     display: flex;
     align-items: baseline;
     gap: 16px;
@@ -191,27 +132,110 @@ const label = c.title.replace(/[\n*]/g, '');
   }
 
   .who b {
-    font-size: clamp(24px, 2.2vw, 36px);
+    font-size: clamp(24px, 2.2vw, 38px);
     font-weight: 600;
   }
 
   .who span {
-    font-size: clamp(15px, 1.2vw, 20px);
-    color: var(--ink-3);
+    font-size: clamp(15px, 1.25vw, 22px);
+    color: var(--ink-2);
+  }
+
+  .cap {
+    margin: 0;
+    max-width: 16em;
+    font-size: clamp(28px, 3.1vw, 60px);
+    font-weight: 500;
+    line-height: 1.28;
+    color: var(--ink);
+  }
+
+  .cap span {
+    display: block;
+  }
+
+  .bar {
+    z-index: 2;
+    position: absolute;
+    left: var(--pad);
+    right: var(--pad);
+    bottom: clamp(24px, 5vh, 48px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .dashes {
+    display: flex;
+    gap: 6px;
+  }
+
+  .dashes button {
+    width: clamp(20px, 2vw, 36px);
+    height: 24px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .dashes button::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 11px;
+    height: 2px;
+    background: var(--line-2);
+    transition: background 0.3s;
+  }
+
+  .dashes button.seen::before {
+    background: var(--ink);
+  }
+
+  .dashes button[aria-selected='true']::before {
+    background: var(--accent);
+    height: 3px;
+  }
+
+  .dashes button:focus-visible {
+    outline: none;
   }
 
   .legend {
-    position: absolute;
-    left: var(--pad);
-    bottom: clamp(20px, 4vh, 40px);
     margin: 0;
     padding: 0;
     list-style: none;
     display: flex;
     flex-wrap: wrap;
     gap: 6px clamp(14px, 1.6vw, 28px);
-    font-size: clamp(13px, 1vw, 16px);
+    font-size: clamp(13px, 1vw, 17px);
     color: var(--ink-2);
+    transition: opacity 0.6s;
+  }
+
+  /* 图例垫一层纸色，压在画面上也读得清 */
+  .legend {
+    padding: 0.5em 1.1em;
+    border-radius: var(--r-pill);
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    backdrop-filter: blur(6px);
+  }
+
+  .credit {
+    margin: 0 auto 0 clamp(16px, 2vw, 40px);
+    font-size: clamp(13px, 0.85vw, 16px);
+    color: var(--ink-3);
+    transition: opacity 0.6s;
+  }
+
+  /* 图例和出处跟着画面出现：标题那一幕不显示 */
+  .bjcover[data-at='0'] .legend,
+  .bjcover[data-at='0'] .credit {
+    opacity: 0;
   }
 
   .legend li {
@@ -222,266 +246,873 @@ const label = c.title.replace(/[\n*]/g, '');
 
   .legend li::before {
     content: '';
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
+    width: 9px;
+    height: 9px;
     box-sizing: border-box;
   }
 
   .legend .me::before {
-    width: 14px;
-    height: 14px;
-    background: var(--ink);
+    width: 7px;
+    height: 16px;
+    border-radius: 4px 4px 1px 1px;
+    background: var(--ink-2);
   }
 
   .legend .ai::before {
-    border: 2px solid var(--accent);
-    background: var(--bg);
+    background: var(--accent);
+    transform: rotate(45deg);
   }
 
   .legend .ok::before {
-    background: var(--accent);
+    width: 12px;
+    height: 7px;
+    border-left: 2px solid var(--accent);
+    border-bottom: 2px solid var(--accent);
+    transform: rotate(-45deg) translateY(-2px);
   }
 
   .legend .dead::before {
-    background: var(--ink-3);
-    opacity: 0.6;
-    border-radius: 2px;
-    height: 3px;
+    width: 12px;
+    height: 12px;
+    background:
+      linear-gradient(45deg, transparent 44%, var(--accent) 44% 56%, transparent 56%),
+      linear-gradient(-45deg, transparent 44%, var(--accent) 44% 56%, transparent 56%);
+    opacity: 0.75;
   }
 
   .legend .scope::before {
-    width: 16px;
-    height: 16px;
-    border: 1.5px dashed var(--ink-3);
-  }
-
-  .rise {
-    opacity: 0;
-    animation: fade 0.9s ease forwards;
-    animation-delay: calc(0.3s + var(--i) * 0.05s);
-  }
-
-  @keyframes up {
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-
-  @keyframes fade {
-    from {
-      opacity: 0;
-      transform: translateY(10px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
+    width: 2px;
+    height: 14px;
+    background: var(--ink-2);
+    box-shadow: 4px -4px 0 1px var(--ink-2);
   }
 
   @media (max-width: 900px) {
+    .bjcover::before {
+      background: linear-gradient(180deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 80%, transparent) 24%, transparent 44%);
+    }
     .bjcover {
       justify-content: flex-start;
-      padding-top: 12vh;
+      padding-top: 10vh;
     }
-    .legend {
-      right: var(--pad);
+    .legend,
+    .credit {
+      display: none;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .ch,
-    .rise {
+    .pane {
       animation: none;
-      opacity: 1;
-      transform: none;
     }
   }
 </style>
 
 <script>
-  const canvas = document.querySelector<HTMLCanvasElement>('[data-bj-canvas]');
-  if (canvas) init(canvas);
+  /**
+   * 两层画布：下层 WebGL 画一块真三维的地形（水墨式明暗 + 等高线只在探索过的地方显出来），
+   * 上层 2D 画人、AI、路线、范围和旗子，用同一台相机投影。整段动画是进度 t（0–7）的纯函数，
+   * 所以 ← → 来回切、快进都不会乱。没有 WebGL2 时只画上层。
+   */
+  const host = document.querySelector<HTMLElement>('.bjcover');
+  if (host) init(host);
 
-  function init(canvas: HTMLCanvasElement) {
-    const ctx = canvas.getContext('2d')!;
-    const host = canvas.parentElement!;
+  function init(host: HTMLElement) {
+    const glc = host.querySelector<HTMLCanvasElement>('[data-bj-canvas]')!;
+    const fxc = host.querySelector<HTMLCanvasElement>('[data-bj-fx]')!;
+    const ctx = fxc.getContext('2d')!;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    type Path = { pts: [number, number][]; ok: boolean; t0: number; dur: number; scene: number };
-    let paths: Path[] = [];
+
+    // ---------- 随机与噪声（固定种子，每次画面一样） ----------
+    let seed = 20261220;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const hash = (x: number, y: number) => {
+      const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+      return s - Math.floor(s);
+    };
+    const vnoise = (x: number, y: number) => {
+      const xi = Math.floor(x);
+      const yi = Math.floor(y);
+      const xf = x - xi;
+      const yf = y - yi;
+      const u = xf * xf * xf * (xf * (xf * 6 - 15) + 10);
+      const v = yf * yf * yf * (yf * (yf * 6 - 15) + 10);
+      const a = hash(xi, yi);
+      const b = hash(xi + 1, yi);
+      const c = hash(xi, yi + 1);
+      const d = hash(xi + 1, yi + 1);
+      return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+    };
+    const fbm = (x: number, y: number, oct: number) => {
+      let s = 0;
+      let a = 0.5;
+      for (let i = 0; i < oct; i++) {
+        s += a * vnoise(x, y);
+        x = x * 2.03 + 11.3;
+        y = y * 2.03 - 7.1;
+        a *= 0.5;
+      }
+      return s;
+    };
+    // 山脊噪声：|噪声| 取反，出一条条锋利的棱
+    const ridged = (x: number, y: number, oct: number) => {
+      let s = 0;
+      let a = 0.5;
+      let w = 1;
+      for (let i = 0; i < oct; i++) {
+        let n = 1 - Math.abs(vnoise(x, y) * 2 - 1);
+        n = n * n * w;
+        s += a * n;
+        w = Math.min(1, n * 1.6 + 0.25);
+        x = x * 2.07 + 5.2;
+        y = y * 2.07 + 1.3;
+        a *= 0.5;
+      }
+      return s;
+    };
+
+    // ---------- 地形 ----------
+    const SIZE = 7.6; // 世界宽度，x、z ∈ [-SIZE/2, SIZE/2]
+    const N = 420;
+    const MX = 0.8; // 大山
+    const MZ = -1.35;
+    const HILL: [number, number] = [1.12, 0.84]; // 山脚的小丘
+    const P0: [number, number] = [0.5, 1.3]; // 人站的地方
+    const peak = (x: number, z: number, cx: number, cz: number, r: number, h: number, pw: number) => {
+      const e = Math.max(0, 1 - Math.hypot(x - cx, z - cz) / r);
+      return Math.pow(e, pw) * h;
+    };
+    const rawHeight = (x: number, z: number) => {
+      const wx = x + 0.34 * (fbm(x * 1.1 + 4, z * 1.1, 3) - 0.47);
+      const wz = z + 0.34 * (fbm(x * 1.1 - 9, z * 1.1 + 3, 3) - 0.47);
+      const rg = ridged(wx * 1.25 + 2.1, wz * 1.25 + 0.7, 5);
+      // 主峰加两个肩膀，棱只长在山上
+      const m =
+        peak(wx, wz, MX, MZ, 1.7, 1.3, 2.3) +
+        peak(wx, wz, MX + 0.95, MZ + 0.15, 1.15, 0.62, 2.0) +
+        peak(wx, wz, MX - 1.05, MZ - 0.25, 1.2, 0.5, 2.0) +
+        peak(wx, wz, MX - 2.3, MZ - 0.6, 1.3, 0.42, 1.8) +
+        peak(wx, wz, MX + 2.2, MZ - 0.5, 1.2, 0.36, 1.8);
+      const env = Math.min(1, m * 2.4);
+      let h = m * (0.6 + 0.62 * rg) + env * 0.05 * rg;
+      // 平地上的缓坡
+      h += 0.075 * fbm(x * 0.75 + 1.7, z * 0.75 + 8.2, 3) + 0.012 * fbm(x * 3.1, z * 3.1, 2);
+      // 小丘和几个矮包
+      const hd = Math.hypot(x - HILL[0], z - HILL[1]);
+      h += 0.185 * Math.exp(-Math.pow(hd / 0.25, 2)) + 0.03 * Math.exp(-Math.pow(hd / 0.5, 2));
+      h += 0.07 * Math.exp(-Math.pow(Math.hypot(x + 1.25, z - 0.25) / 0.4, 2));
+      h += 0.06 * Math.exp(-Math.pow(Math.hypot(x - 2.3, z - 0.2) / 0.36, 2));
+      return h;
+    };
+    const grid = new Float32Array(N * N);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) grid[j * N + i] = rawHeight((i / (N - 1) - 0.5) * SIZE, (j / (N - 1) - 0.5) * SIZE);
+    const hAt = (x: number, z: number) => {
+      const fx = Math.max(0, Math.min(N - 1.001, (x / SIZE + 0.5) * (N - 1)));
+      const fz = Math.max(0, Math.min(N - 1.001, (z / SIZE + 0.5) * (N - 1)));
+      const i = Math.floor(fx);
+      const j = Math.floor(fz);
+      const u = fx - i;
+      const v = fz - j;
+      const k = j * N + i;
+      return (grid[k] * (1 - u) + grid[k + 1] * u) * (1 - v) + (grid[k + N] * (1 - u) + grid[k + N + 1] * u) * v;
+    };
+    // 山顶：在网格上找最高点
+    let SUM: [number, number] = [MX, MZ];
+    {
+      let best = -1;
+      for (let j = 0; j < N; j++)
+        for (let i = 0; i < N; i++)
+          if (grid[j * N + i] > best) {
+            best = grid[j * N + i];
+            SUM = [(i / (N - 1) - 0.5) * SIZE, (j / (N - 1) - 0.5) * SIZE];
+          }
+    }
+    // 小丘顶
+    let TOP: [number, number] = HILL;
+    {
+      let best = -1;
+      for (let a = -12; a <= 12; a++)
+        for (let b = -12; b <= 12; b++) {
+          const x = HILL[0] + a * 0.01;
+          const z = HILL[1] + b * 0.01;
+          if (hAt(x, z) > best) {
+            best = hAt(x, z);
+            TOP = [x, z];
+          }
+        }
+    }
+
+    // ---------- 数学 ----------
+    const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+    const seg = (t: number, a: number, b: number) => clamp((t - a) / (b - a));
+    const ease = (x: number) => x * x * (3 - 2 * x);
+    const easeOut = (x: number) => 1 - Math.pow(1 - x, 3);
+    const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+    type V2 = [number, number];
+    type Curve = V2[];
+    // 二次贝塞尔打成折线；bend 是控制点往侧面偏多少（占全长的比例）
+    const curve = (a: V2, b: V2, bend: number, n = 28): Curve => {
+      const mx = (a[0] + b[0]) / 2 - (b[1] - a[1]) * bend;
+      const mz = (a[1] + b[1]) / 2 + (b[0] - a[0]) * bend;
+      const out: Curve = [];
+      for (let i = 0; i <= n; i++) {
+        const u = i / n;
+        const v = 1 - u;
+        out.push([v * v * a[0] + 2 * v * u * mx + u * u * b[0], v * v * a[1] + 2 * v * u * mz + u * u * b[1]]);
+      }
+      return out;
+    };
+    const along = (c: Curve, u: number): V2 => {
+      const f = clamp(u) * (c.length - 1);
+      const i = Math.min(c.length - 2, Math.floor(f));
+      const k = f - i;
+      return [mix(c[i][0], c[i + 1][0], k), mix(c[i][1], c[i + 1][1], k)];
+    };
+
+    // ---------- 剧本里的角色 ----------
+    type Agent = { path: Curve; ok: boolean; d0: number; d1: number; sp: number };
+    type Team = { c: V2; r: number; ph: number; agents: Agent[]; flags: number[]; delay: number };
+    const loopPt = (c: V2, r: number, ph: number, th: number): V2 => {
+      const k = r * (1 + 0.12 * Math.sin(3 * th + ph) + 0.06 * Math.sin(5 * th + ph * 2.3));
+      return [c[0] + Math.cos(th) * k, c[1] + Math.sin(th) * k * 0.86];
+    };
+    // 主队：人身边的 14 个 AI。第一个是走通的那条，直上小丘顶
+    const C4: V2 = [mix(P0[0], TOP[0], 0.56), mix(P0[1], TOP[1], 0.56)];
+    const R4 = 0.66;
+    const win = curve(P0, TOP, -0.34, 44);
+    const main: Team = { c: C4, r: R4, ph: 0.7, agents: [], flags: [], delay: 0 };
+    main.agents.push({ path: win, ok: true, d0: 0, d1: 0.05, sp: 1 });
+    for (let i = 1; i < 14; i++) {
+      const th = (i / 13) * Math.PI * 2 + (rnd() - 0.5) * 0.5;
+      let tg = loopPt(C4, R4 * (0.45 + rnd() * 0.42), 0.7, th);
+      // 别挤在丘顶，那是赢家的位置
+      if (Math.hypot(tg[0] - TOP[0], tg[1] - TOP[1]) < 0.16) tg = [tg[0] + 0.2, tg[1] + 0.12];
+      main.agents.push({ path: curve(P0, tg, (rnd() - 0.5) * 0.5), ok: rnd() < 0.42, d0: rnd(), d1: rnd() * 0.3, sp: 0.75 + rnd() * 0.25 });
+    }
+    for (let i = 0; i < 10; i++) main.flags.push((i / 10) * Math.PI * 2 + 0.2);
+    // 后来的几支队伍，散在山谷里
+    const teams: Team[] = (
+      [
+        [0.3, -0.05, 0.27],
+        [2.1, 1.0, 0.33],
+        [0.98, -0.52, 0.31],
+        [1.9, 0.05, 0.35],
+        [1.55, -0.75, 0.3],
+        [2.65, 0.45, 0.32],
+      ] as [number, number, number][]
+    ).map(([x, z, r], k) => {
+      const tm: Team = { c: [x, z], r, ph: k * 1.9 + 0.4, agents: [], flags: [], delay: k * 0.09 + rnd() * 0.04 };
+      const n = 6 + Math.floor(rnd() * 3);
+      for (let i = 0; i < n; i++) {
+        const th = (i / n) * Math.PI * 2 + rnd() * 0.6;
+        tm.agents.push({ path: curve([x, z], loopPt([x, z], r * (0.4 + rnd() * 0.45), tm.ph, th), (rnd() - 0.5) * 0.6, 14), ok: rnd() < 0.5, d0: rnd(), d1: rnd() * 0.3, sp: 0.75 + rnd() * 0.25 });
+      }
+      for (let i = 0; i < 6; i++) tm.flags.push((i / 6) * Math.PI * 2 + rnd());
+      return tm;
+    });
+    // 最后一幕：从小丘和各队出发上山的路
+    const routes = [TOP, ...teams.map((tm) => tm.c)].map((from, k) => {
+      const mid: V2 = [mix(from[0], SUM[0], 0.55) + (rnd() - 0.5) * 0.5, mix(from[1], SUM[1], 0.55) + (rnd() - 0.5) * 0.2];
+      const a = curve(from as V2, mid, (rnd() - 0.5) * 0.5, 30);
+      const b = curve(mid, SUM, (rnd() - 0.5) * 0.3, 40);
+      return { path: [...a, ...b.slice(1)], delay: k * 0.05, n: 4 + Math.floor(rnd() * 3), off: rnd() };
+    });
+    // 山上散落的记号：做成了、走不通
+    const hillMarks = Array.from({ length: 16 }, () => {
+      const a = rnd() * Math.PI * 2;
+      const d = 0.25 + rnd() * 0.95;
+      return { p: [SUM[0] + Math.cos(a) * d, SUM[1] + Math.abs(Math.sin(a)) * d * 0.9 + 0.05] as V2, ok: rnd() < 0.55, at: rnd() };
+    });
+    // 人走来的那条路
+    const walkIn = curve([-0.35, 3.0], P0, 0.14, 40);
+
+    // ---------- 相机 ----------
+    // 每一幕一个机位：看哪儿（x, y, z）、多远、水平转角、俯角
+    const CAM = [
+      { tx: SUM[0] + 0.1, ty: 0.4, tz: -0.6, d: 5.6, yaw: 0.0, pit: 0.13, ox: 0.54 },
+      { tx: P0[0] + 0.15, ty: 0.34, tz: P0[1] - 0.3, d: 3.0, yaw: -0.05, pit: 0.035, ox: 0.34 },
+      { tx: P0[0] + 0.1, ty: 0.2, tz: P0[1] - 0.15, d: 2.1, yaw: -0.02, pit: 0.1, ox: 0.36 },
+      { tx: P0[0] + 0.2, ty: 0.08, tz: P0[1] - 0.2, d: 2.6, yaw: 0.06, pit: 0.32, ox: 0.4 },
+      { tx: C4[0], ty: 0.04, tz: C4[1], d: 4.0, yaw: 0.16, pit: 0.6, ox: 0.5 },
+      { tx: TOP[0], ty: 0.14, tz: TOP[1], d: 2.0, yaw: -0.36, pit: 0.4, ox: 0.4 },
+      { tx: 1.3, ty: 0.05, tz: 0.25, d: 5.4, yaw: 0.2, pit: 0.5, ox: 0.52 },
+      { tx: SUM[0] + 0.1, ty: 0.52, tz: -0.55, d: 5.3, yaw: 0.02, pit: 0.2, ox: 0.4 },
+    ];
+
+
+    const FOV = 0.5;
     let W = 0;
     let H = 0;
     let dpr = 1;
-    let ox = 0;
-    let oy = 0;
-    let r1 = 0;
-    let r2 = 0;
-    let scene = 0;
-    let start = 0;
-    let raf = 0;
-    let col = { ink: '', ink3: '', accent: '', bg: '' };
+    let narrow = false;
+    const mvp = new Float32Array(16);
+    const eye = [0, 0, 0];
+    let focal = 1;
+    let par = [0, 0]; // 鼠标视差，-1..1
+    let parT = [0, 0];
 
-    function build() {
-      let s = 20261220;
-      const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-      // 一条路：从 (x, y) 朝 ang 走，方向慢慢摆动，走到离圆心 reach 为止
-      const walk = (x: number, y: number, ang: number, reach: number) => {
-        const pts: [number, number][] = [[x, y]];
-        let a = ang;
-        let turn = 0;
-        for (let i = 0; i < 400; i++) {
-          turn = turn * 0.8 + (rnd() - 0.5) * 0.13;
-          a += turn;
-          // 轻轻拉回径向，免得绕回圆心
-          const radial = Math.atan2(y - oy, x - ox);
-          if (i > 3) a += Math.sin(radial - a) * 0.14;
-          x += Math.cos(a) * 7;
-          y += Math.sin(a) * 7;
-          pts.push([x, y]);
-          if (Math.hypot(x - ox, y - oy) >= reach) break;
-        }
-        return pts;
-      };
-      paths = [];
-      // 第一幕：一个 AI，一次一条路，前两条走不通，第三条做成
-      [
-        { a: -2.3, reach: 0.6, ok: false },
-        { a: 1.1, reach: 0.75, ok: false },
-        { a: -0.5, reach: 0.95, ok: true },
-      ].forEach((p, i) => paths.push({ pts: walk(ox, oy, p.a, r1 * p.reach), ok: p.ok, t0: 0.5 + i * 1.5, dur: 1.2, scene: 0 }));
-      // 第二幕：16 路，每路中途再分出 2 个，共 48 个
-      const N = 16;
-      for (let i = 0; i < N; i++) {
-        const a = (i / N) * Math.PI * 2 + (rnd() - 0.5) * 0.2;
-        const ok = rnd() < 0.6;
-        const main = walk(ox, oy, a, r2 * (ok ? 0.8 + rnd() * 0.2 : 0.45 + rnd() * 0.3));
-        const t0 = 0.2 + rnd() * 0.9;
-        const dur = 1.6 + rnd() * 0.9;
-        paths.push({ pts: main, ok, t0, dur, scene: 1 });
-        for (const side of [-1, 1]) {
-          const k = Math.floor(main.length * (0.3 + rnd() * 0.3));
-          const [bx, by] = main[k];
-          const ok2 = rnd() < 0.55;
-          const reach = r2 * (ok2 ? 0.7 + rnd() * 0.3 : 0.5 + rnd() * 0.3);
-          const here = Math.hypot(bx - ox, by - oy);
-          const pts = walk(bx, by, a + side * (0.45 + rnd() * 0.35), Math.max(reach, here + 40));
-          paths.push({ pts, ok: ok2, t0: t0 + dur * (k / main.length), dur: 1.2 + rnd() * 0.9, scene: 1 });
-        }
+    function setCamera(t: number, time: number) {
+      const i = Math.min(CAM.length - 2, Math.floor(t));
+      const k = ease(clamp(t - i));
+      const a = CAM[i];
+      const b = CAM[i + 1];
+      const drift = reduce ? 0 : Math.sin(time * 0.23) * 0.012;
+      const yaw = mix(a.yaw, b.yaw, k) + drift + par[0] * 0.035;
+      const pit = mix(a.pit, b.pit, k) + par[1] * 0.02 + (reduce ? 0 : Math.sin(time * 0.17) * 0.004);
+      const d = mix(a.d, b.d, k) * (narrow ? 1.45 : 1);
+      const tx = mix(a.tx, b.tx, k);
+      const ty = mix(a.ty, b.ty, k);
+      const tz = mix(a.tz, b.tz, k);
+      eye[0] = tx + d * Math.sin(yaw) * Math.cos(pit);
+      eye[1] = ty + d * Math.sin(pit);
+      eye[2] = tz + d * Math.cos(yaw) * Math.cos(pit);
+      // lookAt
+      let fx = tx - eye[0];
+      let fy = ty - eye[1];
+      let fz = tz - eye[2];
+      const fl = Math.hypot(fx, fy, fz);
+      fx /= fl;
+      fy /= fl;
+      fz /= fl;
+      let sx = -fz;
+      let sz = fx;
+      const sl = Math.hypot(sx, sz);
+      sx /= sl;
+      sz /= sl;
+      const ux = -sz * fy;
+      const uy = sz * fx - sx * fz;
+      const uz = sx * fy;
+      const f = 1 / Math.tan(FOV / 2);
+      const asp = W / H;
+      focal = (H / 2) * f;
+      const near = 0.05;
+      const far = 30;
+      // 行向量形式先算好 view 的三行，再乘投影；画面中心偏右（窄屏偏下），给左边的字让位
+      const ox = narrow ? 0 : mix(a.ox, b.ox, k);
+      const oy = narrow ? -0.42 : -0.04;
+      const r0 = [sx, 0, sz, -(sx * eye[0] + sz * eye[2])];
+      const r1 = [ux, uy, uz, -(ux * eye[0] + uy * eye[1] + uz * eye[2])];
+      const r2 = [-fx, -fy, -fz, fx * eye[0] + fy * eye[1] + fz * eye[2]];
+      const A = (far + near) / (near - far);
+      const B = (2 * far * near) / (near - far);
+      for (let c = 0; c < 4; c++) {
+        const w = -r2[c];
+        mvp[c * 4] = (f / asp) * r0[c] + ox * w;
+        mvp[c * 4 + 1] = f * r1[c] + oy * w;
+        mvp[c * 4 + 2] = A * r2[c] + (c === 3 ? B : 0);
+        mvp[c * 4 + 3] = w;
       }
     }
+    // 世界坐标 → 屏幕像素；第三个数是深度 w，第四个是这个深度上一个世界单位有多少像素
+    const out = [0, 0, 0, 0];
+    function project(x: number, y: number, z: number) {
+      const w = mvp[3] * x + mvp[7] * y + mvp[11] * z + mvp[15];
+      out[0] = ((mvp[0] * x + mvp[4] * y + mvp[8] * z + mvp[12]) / w) * 0.5 * W + 0.5 * W;
+      out[1] = 0.5 * H - ((mvp[1] * x + mvp[5] * y + mvp[9] * z + mvp[13]) / w) * 0.5 * H;
+      out[2] = w;
+      out[3] = focal / w;
+      return out;
+    }
+    // 被山挡住了吗：从这个点朝相机走一小段，看有没有钻进地形
+    function hidden(x: number, y: number, z: number) {
+      const dx = eye[0] - x;
+      const dy = eye[1] - y;
+      const dz = eye[2] - z;
+      const l = Math.hypot(dx, dy, dz);
+      const reach = Math.min(l, 1.6);
+      for (let k = 1; k <= 14; k++) {
+        const s = ((k / 14) * reach) / l;
+        if (hAt(x + dx * s, z + dz * s) > y + dy * s + 0.006) return true;
+      }
+      return false;
+    }
 
+    // ---------- WebGL 地形 ----------
+    const gl = glc.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
+    let prog: WebGLProgram | null = null;
+    let uni: Record<string, WebGLUniformLocation | null> = {};
+    let nIdx = 0;
+    const revBuf = new Float32Array(8 * 4);
+    if (gl) {
+      const vs = `#version 300 es
+        in vec3 aPos; in vec3 aNor;
+        uniform mat4 uMVP;
+        out vec3 vP; out vec3 vN;
+        void main(){ vP = aPos; vN = aNor; gl_Position = uMVP * vec4(aPos, 1.0); }`;
+      const fs = `#version 300 es
+        precision highp float;
+        in vec3 vP; in vec3 vN;
+        uniform vec3 uPaper, uInk, uEye;
+        uniform vec4 uRev[8];
+        uniform vec2 uFog;
+        out vec4 o;
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+          return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
+        void main(){
+          vec3 n = normalize(vN);
+          vec3 L = normalize(vec3(-0.62, 0.55, 0.42));
+          float nl = dot(n, L);
+          float slope = 1.0 - n.y;
+          // 水墨：背光的陡坡浓，向光面和平地留白
+          float sh = smoothstep(0.62, -0.25, nl);
+          float a = sh * smoothstep(0.002, 0.16, slope) * 0.58 + smoothstep(0.1, 0.75, slope) * 0.2;
+          // 笔触：顺着坡的方向拉长的噪声
+          float br = vn(vec2(vP.x * 26.0 + vP.y * 34.0, vP.z * 26.0 - vP.y * 21.0)) * 0.6 + vn(vP.xz * 90.0) * 0.4;
+          a *= 0.72 + 0.56 * br;
+          // 平地上极淡的起伏
+          a += (1.0 - smoothstep(0.0, 0.2, slope)) * smoothstep(0.55, 0.2, nl) * 0.05;
+          float dist = length(vP - uEye);
+          float fog = smoothstep(uFog.x, uFog.y, dist);
+          // 远处的山脚浸在雾里，山尖浮出来
+          float mist = (1.0 - smoothstep(0.02, 0.62, vP.y + 0.12 * vn(vP.xz * 1.7))) * smoothstep(1.6, 4.2, dist);
+          float edge = 1.0 - smoothstep(2.5, 3.6, length((vP.xz - vec2(0.9, -0.2)) * vec2(0.85, 1.0)));
+          a *= (1.0 - fog) * (1.0 - 0.9 * mist) * edge;
+          // 等高线：只在探索过的范围里显出来
+          float rev = 0.0;
+          float wob = (vn(vP.xz * 5.0) - 0.5) * 0.12;
+          for (int i = 0; i < 8; i++) {
+            float r = uRev[i].z;
+            if (r > 0.001) rev = max(rev, (1.0 - smoothstep(r * 0.82, r * 1.12, distance(vP.xz, uRev[i].xy) + wob * r)) * uRev[i].w);
+          }
+          float f = vP.y / 0.034;
+          float w = fwidth(f);
+          float line = 1.0 - smoothstep(w * 0.25, w * 1.05, abs(fract(f - 0.5) - 0.5));
+          line *= 1.0 - smoothstep(0.3, 0.75, w);
+          float la = line * rev * 0.36 * (1.0 - fog * 0.6) * edge;
+          vec3 c = mix(uPaper, uInk, clamp(a, 0.0, 0.78));
+          c = mix(c, uInk, la);
+          // 探索过的地方纸色略亮一点点，像被照亮
+          c += rev * 0.012;
+          o = vec4(c, 1.0);
+        }`;
+      const sh = (type: number, src: string) => {
+        const s = gl.createShader(type)!;
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+        return s;
+      };
+      prog = gl.createProgram()!;
+      gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs));
+      gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+      gl.bindAttribLocation(prog, 0, 'aPos');
+      gl.bindAttribLocation(prog, 1, 'aNor');
+      gl.linkProgram(prog);
+      for (const k of ['uMVP', 'uPaper', 'uInk', 'uEye', 'uRev', 'uFog']) uni[k] = gl.getUniformLocation(prog, k);
+      const pos = new Float32Array(N * N * 3);
+      const nor = new Float32Array(N * N * 3);
+      const cell = SIZE / (N - 1);
+      for (let j = 0; j < N; j++)
+        for (let i = 0; i < N; i++) {
+          const k = (j * N + i) * 3;
+          pos[k] = (i / (N - 1) - 0.5) * SIZE;
+          pos[k + 1] = grid[j * N + i];
+          pos[k + 2] = (j / (N - 1) - 0.5) * SIZE;
+          const hx = grid[j * N + Math.min(N - 1, i + 1)] - grid[j * N + Math.max(0, i - 1)];
+          const hz = grid[Math.min(N - 1, j + 1) * N + i] - grid[Math.max(0, j - 1) * N + i];
+          const l = Math.hypot(hx, 2 * cell, hz);
+          nor[k] = -hx / l;
+          nor[k + 1] = (2 * cell) / l;
+          nor[k + 2] = -hz / l;
+        }
+      const idx = new Uint32Array((N - 1) * (N - 1) * 6);
+      let q = 0;
+      for (let j = 0; j < N - 1; j++)
+        for (let i = 0; i < N - 1; i++) {
+          const a = j * N + i;
+          idx[q++] = a;
+          idx[q++] = a + N;
+          idx[q++] = a + 1;
+          idx[q++] = a + 1;
+          idx[q++] = a + N;
+          idx[q++] = a + N + 1;
+        }
+      nIdx = idx.length;
+      const vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+      const b0 = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, b0);
+      gl.bufferData(gl.ARRAY_BUFFER, pos, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+      const b1 = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, b1);
+      gl.bufferData(gl.ARRAY_BUFFER, nor, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(1);
+      gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+      const b2 = gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b2);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+      gl.enable(gl.DEPTH_TEST);
+    } else {
+      glc.hidden = true;
+    }
+
+    // ---------- 颜色 ----------
+    let col = { ink: '#1c1a17', ink2: '#4f4b44', ink3: '#8a857b', accent: '#b4441f', bg: '#f5f2ea' };
+    const rgb = (hex: string) => {
+      const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+      const v = m ? parseInt(m[1], 16) : 0xf5f2ea;
+      return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
+    };
+    function readColors() {
+      const cs = getComputedStyle(host);
+      const g = (k: string, d: string) => cs.getPropertyValue(k).trim() || d;
+      col = { ink: g('--ink', col.ink), ink2: g('--ink-2', col.ink2), ink3: g('--ink-3', col.ink3), accent: g('--accent', col.accent), bg: g('--bg', col.bg) };
+    }
+
+    // ---------- 上层：画记号 ----------
+    let K = 1; // 尺寸系数：1080 高的投影上是 1
+    const Y = (p: V2) => hAt(p[0], p[1]);
+
+    // 贴着地面的一条线，被山挡住的那段不画
+    function ground(c: Curve, u0: number, u1: number, lift = 0.004) {
+      if (u1 <= u0) return;
+      const n = c.length - 1;
+      const steps = Math.max(2, Math.ceil((u1 - u0) * n * 2));
+      let pen = false;
+      ctx.beginPath();
+      for (let s = 0; s <= steps; s++) {
+        const p = along(c, mix(u0, u1, s / steps));
+        const y = Y(p) + lift;
+        if (hidden(p[0], y, p[1])) {
+          pen = false;
+          continue;
+        }
+        const q = project(p[0], y, p[1]);
+        if (q[2] < 0.1) {
+          pen = false;
+          continue;
+        }
+        if (pen) ctx.lineTo(q[0], q[1]);
+        else ctx.moveTo(q[0], q[1]);
+        pen = true;
+      }
+      ctx.stroke();
+    }
+    function spot(p: V2, lift = 0.004) {
+      const y = Y(p) + lift;
+      if (hidden(p[0], y, p[1])) return null;
+      const q = project(p[0], y, p[1]);
+      return q[2] < 0.1 ? null : q;
+    }
+    const sizeAt = (ppw: number) => K * clamp(ppw / 330, 0.62, 1.5);
+
+    function drawAgent(p: V2, a: number, pulse: number) {
+      const q = spot(p, 0.012);
+      if (!q || a <= 0.01) return;
+      const s = 5.2 * sizeAt(q[3]) * (1 + 0.1 * pulse);
+      ctx.globalAlpha = a;
+      ctx.save();
+      ctx.translate(q[0], q[1] - s * 0.9);
+      // 落在地上的一小点影子
+      ctx.fillStyle = col.ink;
+      ctx.globalAlpha = a * 0.16;
+      ctx.beginPath();
+      ctx.ellipse(s * 0.25, s * 0.95, s * 0.95, s * 0.32, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = a;
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = col.bg;
+      ctx.fillRect(-s * 0.95, -s * 0.95, s * 1.9, s * 1.9);
+      ctx.fillStyle = col.accent;
+      ctx.fillRect(-s * 0.7, -s * 0.7, s * 1.4, s * 1.4);
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
+    function drawMark(p: V2, ok: boolean, a: number) {
+      const q = spot(p, 0.006);
+      if (!q || a <= 0.01) return;
+      const s = 6.5 * sizeAt(q[3]) * (0.6 + 0.4 * easeOut(a));
+      ctx.globalAlpha = a * (ok ? 1 : 0.8);
+      ctx.strokeStyle = col.accent;
+      ctx.lineWidth = 2.1 * K;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      if (ok) {
+        ctx.moveTo(q[0] - s, q[1] - s * 0.1);
+        ctx.lineTo(q[0] - s * 0.3, q[1] + s * 0.6);
+        ctx.lineTo(q[0] + s, q[1] - s * 0.8);
+      } else {
+        ctx.moveTo(q[0] - s * 0.7, q[1] - s * 0.7);
+        ctx.lineTo(q[0] + s * 0.7, q[1] + s * 0.7);
+        ctx.moveTo(q[0] + s * 0.7, q[1] - s * 0.7);
+        ctx.lineTo(q[0] - s * 0.7, q[1] + s * 0.7);
+      }
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    function drawFlag(p: V2, a: number, hot = false) {
+      const q = spot(p, 0);
+      if (!q || a <= 0.01) return;
+      const h = clamp(0.05 * q[3], 11 * K, 21 * K) * easeOut(a);
+      ctx.globalAlpha = a;
+      ctx.strokeStyle = hot ? col.accent : col.ink;
+      ctx.fillStyle = hot ? col.accent : col.ink;
+      ctx.lineWidth = 1.3 * K;
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(q[0], q[1]);
+      ctx.lineTo(q[0], q[1] - h);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(q[0], q[1] - h);
+      ctx.lineTo(q[0] + h * 0.5, q[1] - h * 0.8);
+      ctx.lineTo(q[0], q[1] - h * 0.58);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    function drawPerson(p: V2, a: number, big = 1) {
+      const q = spot(p, 0);
+      if (!q || a <= 0.01) return;
+      const s = Math.max(30 * K, 0.105 * q[3]) * big;
+      const x = q[0];
+      const y = q[1];
+      ctx.globalAlpha = a * 0.2;
+      ctx.fillStyle = col.ink;
+      ctx.beginPath();
+      ctx.ellipse(x + s * 0.2, y, s * 0.34, s * 0.07, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = a;
+      // 外套 + 腿 + 头，一个剪影
+      ctx.beginPath();
+      ctx.moveTo(x - s * 0.085, y);
+      ctx.lineTo(x - s * 0.07, y - s * 0.4);
+      ctx.lineTo(x - s * 0.13, y - s * 0.44);
+      ctx.quadraticCurveTo(x - s * 0.15, y - s * 0.78, x - s * 0.05, y - s * 0.8);
+      ctx.lineTo(x + s * 0.05, y - s * 0.8);
+      ctx.quadraticCurveTo(x + s * 0.15, y - s * 0.78, x + s * 0.13, y - s * 0.44);
+      ctx.lineTo(x + s * 0.07, y - s * 0.4);
+      ctx.lineTo(x + s * 0.085, y);
+      ctx.lineTo(x + s * 0.015, y);
+      ctx.lineTo(x, y - s * 0.34);
+      ctx.lineTo(x - s * 0.015, y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(x, y - s * 0.9, s * 0.078, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    function dotted(c: Curve, u0: number, u1: number, color: string, a: number, w = 1.6) {
+      if (a <= 0.01) return;
+      ctx.globalAlpha = a;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = w * K;
+      ctx.lineCap = 'round';
+      ctx.setLineDash([0.1, 5.2 * K]);
+      ground(c, u0, u1);
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+    }
+    function scopeLoop(tm: Team, c: V2, r: number, drawn: number, a: number) {
+      if (a <= 0.01 || r <= 0.01) return;
+      const pts: Curve = [];
+      for (let i = 0; i <= 120; i++) pts.push(loopPt(c, r, tm.ph, (i / 120) * Math.PI * 2 - 2.2));
+      ctx.globalAlpha = a * 0.85;
+      ctx.strokeStyle = col.ink;
+      ctx.lineWidth = 1.25 * K;
+      ctx.setLineDash([]);
+      ground(pts, 0, drawn, 0.003);
+      ctx.globalAlpha = 1;
+    }
+    // 一支队伍：g 是它自己的进度 0–1（出发 → 走到头 → 留下记号）
+    function drawTeam(tm: Team, c: V2, r: number, g: number, time: number, skipFirst: boolean) {
+      tm.agents.forEach((ag, i) => {
+        if (skipFirst && i === 0) return;
+        const u = easeOut(seg(g, ag.d1 * 0.5, ag.d1 * 0.5 + 0.62 * ag.sp + 0.12));
+        const arrived = seg(g, ag.d1 * 0.5 + 0.62 * ag.sp + 0.08, ag.d1 * 0.5 + 0.62 * ag.sp + 0.24);
+        dotted(ag.path, 0, u, col.accent, 0.62 * (ag.ok ? 1 : 1 - arrived * 0.45), 1.5);
+        const end = along(ag.path, 1);
+        if (arrived > 0) drawMark(ag.ok ? [end[0] + 0.02, end[1] - 0.012] : end, ag.ok, arrived);
+        // 走不通的 AI 留下 × 就退场，做成的停在 ✓ 旁边
+        const alive = ag.ok ? 1 : 1 - arrived;
+        if (u > 0.001) drawAgent(along(ag.path, u), alive, Math.sin(time * 2.2 + i * 1.7));
+      });
+      tm.flags.forEach((th, i) => drawFlag(loopPt(c, r, tm.ph, th), seg(g, 0.3 + i * 0.05, 0.5 + i * 0.05)));
+    }
+
+    function drawOverlay(t: number, time: number) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      K = clamp(H / 1000, 0.62, 1.5);
+
+      // —— 人走来的虚线，和人现在在哪 ——
+      const uIn = mix(0.86, 1, ease(seg(t, 0.1, 0.95)));
+      dotted(walkIn, 0, uIn, col.ink2, 0.7 * (1 - seg(t, 5.4, 6)), 1.7);
+      const climb = ease(seg(t, 4.3, 4.96));
+      const me: V2 = t < 4.3 ? along(walkIn, uIn) : along(win, climb);
+
+      // —— 第 2 幕：一个 AI，走一步，做成一件小事 ——
+      const one: Curve = curve(P0, [P0[0] + 0.15, P0[1] - 0.07], 0.2, 8);
+      const oneGo = easeOut(seg(t, 1.35, 1.75));
+      const oneA = seg(t, 1.12, 1.3) * (1 - seg(t, 2.05, 2.3));
+      dotted(one, 0, oneGo, col.accent, 0.7 * oneA);
+      drawMark([P0[0] + 0.18, P0[1] - 0.1], true, seg(t, 1.72, 1.92) * (1 - seg(t, 2.05, 2.35)));
+      drawAgent(along(one, oneGo), oneA, Math.sin(time * 2.2));
+
+      // —— 第 3–4 幕：一队 AI 散开，范围从身边长到整片山脚 ——
+      const grow = ease(seg(t, 3.0, 3.9));
+      const c: V2 = [mix(P0[0] + 0.06, C4[0], grow), mix(P0[1] - 0.05, C4[1], grow)];
+      const r = mix(0.3, R4, grow) * easeOut(seg(t, 2.25, 2.9));
+      const fade56 = 1 - seg(t, 6.05, 6.5) * 0.35;
+      scopeLoop(main, c, r, ease(seg(t, 2.3, 2.95)), fade56);
+      // 先围在人身边（走到各自路线的两成），再放出去
+      const huddle = seg(t, 2.1, 2.85);
+      const run = seg(t, 3.0, 3.95);
+      main.agents.forEach((ag, i) => {
+        const born = seg(huddle, ag.d0 * 0.7, ag.d0 * 0.7 + 0.3);
+        if (born <= 0) return;
+        const isWin = i === 0;
+        const reach = isWin ? 1 : 1;
+        const uRun = easeOut(seg(run, ag.d1, ag.d1 + 0.62 * ag.sp));
+        const u = mix(0.1 + 0.08 * ag.d1, reach, uRun) * easeOut(born);
+        const arrived = seg(run, ag.d1 + 0.62 * ag.sp - 0.04, ag.d1 + 0.62 * ag.sp + 0.12);
+        if (isWin) {
+          // 走通的那条：到了第 5 幕描成实线，人沿着它上去
+          const solid = ease(seg(t, 4.02, 4.55));
+          dotted(ag.path, solid, u, col.accent, 0.75);
+          if (solid > 0) {
+            ctx.strokeStyle = col.accent;
+            ctx.lineWidth = 2.4 * K;
+            ctx.lineCap = 'round';
+            ground(ag.path, 0, solid, 0.005);
+          }
+          drawFlag(TOP, arrived * (1 - seg(t, 4.75, 4.95)), true);
+          drawAgent(along(ag.path, u), 1 - seg(t, 4.05, 4.3), Math.sin(time * 2.2));
+          return;
+        }
+        dotted(ag.path, 0, u, col.accent, 0.6 * (ag.ok ? 1 : 1 - arrived * 0.5) * fade56, 1.5);
+        const end = along(ag.path, 1);
+        if (arrived > 0) drawMark(ag.ok ? [end[0] + 0.022, end[1] - 0.014] : end, ag.ok, arrived * fade56);
+        drawAgent(along(ag.path, u), (ag.ok ? 1 : 1 - arrived) * fade56, Math.sin(time * 2.2 + i * 1.7));
+      });
+      main.flags.forEach((th, i) => drawFlag(loopPt(c, r, main.ph, th), seg(t, 3.25 + i * 0.05, 3.5 + i * 0.05) * fade56));
+
+      // —— 第 6 幕：更多队伍 ——
+      teams.forEach((tm) => {
+        const g = seg(t, 5.12 + tm.delay, 5.95 + tm.delay * 0.5);
+        if (g <= 0) return;
+        scopeLoop(tm, tm.c, tm.r * easeOut(seg(g, 0, 0.45)), 1, seg(g, 0, 0.2));
+        drawTeam(tm, tm.c, tm.r * easeOut(seg(g, 0, 0.45)), g, time, false);
+      });
+
+      // —— 第 7 幕：一条条路上山 ——
+      routes.forEach((rt, k) => {
+        const g = ease(seg(t, 6.1 + rt.delay, 6.9));
+        if (g <= 0) return;
+        dotted(rt.path, 0, g, col.accent, 0.8, 1.7);
+        for (let i = 0; i < rt.n; i++) {
+          // AI 沿路往上，到了终幕还在路上慢慢挪
+          const u = g * ((i + 0.6 + 0.25 * Math.sin(time * 0.5 + i + k)) / rt.n);
+          drawAgent(along(rt.path, u * 0.96), seg(g, 0.05, 0.2), Math.sin(time * 2.2 + i * 2.1 + k));
+        }
+        for (let i = 1; i <= 3; i++) drawFlag(along(rt.path, i * 0.24), seg(g, i * 0.24, i * 0.24 + 0.08));
+      });
+      hillMarks.forEach((m) => drawMark(m.p, m.ok, seg(t, 6.3 + m.at * 0.5, 6.45 + m.at * 0.5)));
+      drawFlag(SUM, seg(t, 6.85, 7), true);
+
+      drawPerson(me, 1);
+    }
+
+    function setReveal(t: number) {
+      revBuf.fill(0);
+      const grow = ease(seg(t, 3.0, 3.9));
+      const put = (i: number, x: number, z: number, r: number, a: number) => revBuf.set([x, z, r, a], i * 4);
+      put(0, mix(P0[0] + 0.06, C4[0], grow), mix(P0[1] - 0.05, C4[1], grow), mix(0.3, R4, grow) * easeOut(seg(t, 2.25, 2.9)) * 1.04, seg(t, 2.3, 2.9));
+      teams.forEach((tm, k) => {
+        const g = seg(t, 5.12 + tm.delay, 5.95 + tm.delay * 0.5);
+        put(k + 1, tm.c[0], tm.c[1], tm.r * easeOut(seg(g, 0, 0.45)) * 1.05, seg(g, 0, 0.3));
+      });
+      // 最后一幕整座山都被探明
+      const m = ease(seg(t, 6.15, 6.95));
+      put(7, SUM[0], mix(0.2, SUM[1], 0.75), 0.4 + 2.5 * m, m * 0.8);
+    }
+
+    function drawTerrain() {
+      if (!gl || !prog) return;
+      gl.viewport(0, 0, glc.width, glc.height);
+      const p = rgb(col.bg);
+      const k = rgb(col.ink);
+      gl.clearColor(p[0], p[1], p[2], 1);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.useProgram(prog);
+      gl.uniformMatrix4fv(uni.uMVP, false, mvp);
+      gl.uniform3f(uni.uPaper, p[0], p[1], p[2]);
+      gl.uniform3f(uni.uInk, k[0], k[1], k[2]);
+      gl.uniform3f(uni.uEye, eye[0], eye[1], eye[2]);
+      gl.uniform4fv(uni.uRev, revBuf);
+      const d = Math.hypot(eye[0] - 0.3, eye[1], eye[2] + 0.4);
+      gl.uniform2f(uni.uFog, d + 1.2, d + 6.5);
+      gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_INT, 0);
+    }
+
+    // ---------- 时间轴 ----------
+    let t = 0;
+    let from = 0;
+    let to = 0;
+    let t0 = 0;
+    let dur = 1;
+    let raf = 0;
+    let live = false;
+    const easeIO = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+
+    function frame(now: number) {
+      raf = 0;
+      if (!W || !H) return;
+      const p = dur > 0 ? clamp((now - t0) / dur) : 1;
+      t = mix(from, to, to === from ? 1 : mix(p, easeIO(p), 0.55));
+      par[0] += (parT[0] - par[0]) * 0.06;
+      par[1] += (parT[1] - par[1]) * 0.06;
+      const time = now / 1000;
+      setCamera(t, time);
+      setReveal(t);
+      drawTerrain();
+      drawOverlay(t, time);
+      if (live && !(reduce && p >= 1)) raf = requestAnimationFrame(frame);
+    }
+    const kick = () => {
+      if (!raf) raf = requestAnimationFrame(frame);
+    };
+    function goTo(i: number) {
+      from = t;
+      to = i;
+      t0 = performance.now();
+      // 一幕 2.8 秒左右；连按几下就走快一点
+      dur = reduce ? 0 : 2800 * clamp(Math.abs(to - from), 0.5, 1.6);
+      if (reduce) t = i;
+      kick();
+    }
     function layout() {
-      dpr = Math.min(devicePixelRatio || 1, 2);
       W = host.clientWidth;
       H = host.clientHeight;
       if (!W || !H) return;
-      canvas.width = Math.round(W * dpr);
-      canvas.height = Math.round(H * dpr);
-      const narrow = W <= 900;
-      ox = narrow ? W * 0.5 : W * 0.76;
-      oy = narrow ? H * 0.72 : H * 0.5;
-      r2 = narrow ? Math.min(W * 0.46, H * 0.26) : Math.min(W * 0.215, H * 0.44);
-      r1 = r2 * 0.34;
-      const cs = getComputedStyle(document.documentElement);
-      col = { ink: cs.getPropertyValue('--ink').trim(), ink3: cs.getPropertyValue('--ink-3').trim(), accent: cs.getPropertyValue('--accent').trim(), bg: cs.getPropertyValue('--bg').trim() };
-      build();
-      play();
+      narrow = W <= 900;
+      dpr = Math.min(devicePixelRatio || 1, 2);
+      fxc.width = Math.round(W * dpr);
+      fxc.height = Math.round(H * dpr);
+      // 地形是柔的，1.5 倍就够清楚，省一半像素
+      glc.width = Math.round(W * Math.min(dpr, 1.5));
+      glc.height = Math.round(H * Math.min(dpr, 1.5));
+      readColors();
+      kick();
     }
 
-    const ease = (x: number) => 1 - Math.pow(1 - x, 3);
-
-    function draw(t: number) {
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, W, H);
-      // 够得着的范围：虚线圈，第二幕从小圈长到大圈
-      const g = scene ? ease(Math.min(1, t / 2.4)) : 0;
-      const R = r1 + (r2 - r1) * g;
-      ctx.beginPath();
-      ctx.arc(ox, oy, R + 14, 0, Math.PI * 2);
-      ctx.fillStyle = col.accent;
-      ctx.globalAlpha = 0.045;
-      ctx.fill();
-      ctx.globalAlpha = 0.55;
-      ctx.setLineDash([5, 7]);
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = col.ink3;
-      ctx.stroke();
-      ctx.setLineDash([]);
-      let busy = false;
-      for (const p of paths) {
-        if (p.scene > scene) continue;
-        // 上一幕的路在第二幕里直接是终态
-        const f = p.scene < scene ? 1 : Math.max(0, Math.min(1, (t - p.t0) / p.dur));
-        if (f <= 0) {
-          busy = true;
-          continue;
-        }
-        if (f < 1) busy = true;
-        const n = Math.max(1, Math.floor((p.pts.length - 1) * f));
-        ctx.beginPath();
-        ctx.moveTo(p.pts[0][0], p.pts[0][1]);
-        for (let i = 1; i <= n; i++) ctx.lineTo(p.pts[i][0], p.pts[i][1]);
-        const done = f >= 1;
-        ctx.lineWidth = done && p.ok ? 2 : 1.5;
-        ctx.strokeStyle = done ? (p.ok ? col.accent : col.ink3) : col.ink3;
-        ctx.globalAlpha = done ? (p.ok ? 0.85 : 0.5) : 0.7;
-        ctx.stroke();
-        const [hx, hy] = p.pts[n];
-        ctx.globalAlpha = 1;
-        if (!done) {
-          // 正在走的 AI：空心圆
-          ctx.beginPath();
-          ctx.arc(hx, hy, 5, 0, Math.PI * 2);
-          ctx.fillStyle = col.bg;
-          ctx.fill();
-          ctx.lineWidth = 2;
-          ctx.strokeStyle = col.accent;
-          ctx.stroke();
-        } else if (p.ok) {
-          ctx.beginPath();
-          ctx.arc(hx, hy, 5.5, 0, Math.PI * 2);
-          ctx.fillStyle = col.accent;
-          ctx.fill();
-        } else {
-          ctx.globalAlpha = 0.6;
-          ctx.fillStyle = col.ink3;
-          ctx.fillRect(hx - 5, hy - 1.5, 10, 3);
-          ctx.globalAlpha = 1;
-        }
-      }
-      // 人：圆心
-      ctx.beginPath();
-      ctx.arc(ox, oy, 20, 0, Math.PI * 2);
-      ctx.fillStyle = col.bg;
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(ox, oy, 11, 0, Math.PI * 2);
-      ctx.fillStyle = col.ink;
-      ctx.fill();
-      return busy || (scene === 1 && g < 1);
-    }
-
-    function play() {
-      cancelAnimationFrame(raf);
-      if (!W) return;
-      if (reduce) {
-        draw(99);
-        return;
-      }
-      start = performance.now();
-      const tick = (now: number) => {
-        if (draw((now - start) / 1000)) raf = requestAnimationFrame(tick);
-      };
-      raf = requestAnimationFrame(tick);
-    }
-
-    host.addEventListener('step', (e) => {
-      const i = (e as CustomEvent<number>).detail;
-      if (i === scene) return;
-      scene = i;
-      play();
+    host.addEventListener('step', (e) => goTo((e as CustomEvent<number>).detail));
+    host.addEventListener('pointermove', (e) => {
+      if (reduce || e.pointerType === 'touch') return;
+      const r = host.getBoundingClientRect();
+      parT = [((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1];
     });
+    host.addEventListener('pointerleave', () => (parT = [0, 0]));
     new ResizeObserver(() => layout()).observe(host);
+    // 只在封面看得见的时候动
+    new IntersectionObserver((es) => {
+      live = es.some((e) => e.isIntersecting);
+      if (live) kick();
+    }).observe(host);
   }
 </script>
