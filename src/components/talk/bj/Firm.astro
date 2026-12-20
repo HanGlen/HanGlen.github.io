@@ -27,23 +27,26 @@ const f = talkBj.firm;
           <b class="serif">{f.now}</b>
         </p>
       </div>
-      <ul class="stats" data-reads>
-        {
-          f.stats.map((s, i) => (
+      <div class="made">
+        <p class="tag">{f.madeK}</p>
+        <ol>
+          {f.made.map((m, i) => (
             <li style={`--i:${i}`}>
-              <b class="serif">{s.v}</b>
-              <span>{s.k}</span>
+              <i aria-hidden="true">{String(i + 1).padStart(2, '0')}</i>
+              <b class="serif">{m}</b>
             </li>
-          ))
-        }
-      </ul>
+          ))}
+        </ol>
+      </div>
     </div>
-    <div class="made">
-      <p class="tag">{f.madeK}</p>
-      <ul>
-        {f.made.map((m) => <li>{m}</li>)}
-      </ul>
-    </div>
+    <p class="stats">
+      {f.stats.map((st) => (
+        <span>
+          <b class="serif">{st.v}</b>
+          {st.k}
+        </span>
+      ))}
+    </p>
   </div>
 </section>
 
@@ -59,7 +62,7 @@ const f = talkBj.firm;
 
   .top {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+    grid-template-columns: minmax(0, 0.7fr) minmax(0, 2fr);
     gap: clamp(24px, 4vw, 80px);
     align-items: center;
   }
@@ -157,77 +160,83 @@ const f = talkBj.firm;
     }
   }
 
-  .stats {
+  .made ol {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(12px, 1.6vw, 32px);
+    gap: clamp(10px, 1.2vw, 22px);
   }
 
-  .stats li {
+  .made li {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: clamp(18px, 2.2vw, 40px);
-    border-radius: var(--r);
+    justify-content: space-between;
+    gap: clamp(16px, 4vh, 48px);
+    min-height: clamp(110px, 19vh, 220px);
+    padding: clamp(14px, 1.6vw, 30px);
     border: 1px solid var(--line);
-    border-top: 4px solid var(--accent);
+    border-radius: var(--r);
     background: var(--card);
-    box-shadow: var(--shadow);
+    opacity: 0;
+    animation: rise 0.5s var(--ease) forwards;
+    animation-delay: calc(2.8s + var(--i) * 0.16s);
+  }
+
+  .made i {
+    font-style: normal;
+    font-family: var(--mono);
+    font-size: clamp(13px, 1vw, 18px);
+    color: var(--accent);
+  }
+
+  .made b {
+    font-size: clamp(20px, 2vw, 38px);
+    font-weight: 600;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
+  .stats {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px clamp(24px, 3.4vw, 64px);
+    font-size: clamp(16px, 1.4vw, 26px);
+    color: var(--ink-2);
+  }
+
+  .stats span {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.4em;
   }
 
   .stats b {
-    font-size: clamp(56px, 7.4vw, 144px);
+    font-size: clamp(30px, 3vw, 58px);
     font-weight: 600;
-    line-height: 1;
     color: var(--accent);
     font-variant-numeric: tabular-nums;
   }
 
-  .stats span {
-    font-size: clamp(16px, 1.4vw, 25px);
-    color: var(--ink-2);
-  }
-
-  .made ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px clamp(10px, 1vw, 16px);
-  }
-
-  .made li {
-    padding: 0.45em 1em;
-    border-radius: var(--r-pill);
-    border: 1.5px solid var(--line-2);
-    font-size: clamp(15px, 1.3vw, 23px);
-    color: var(--ink);
-    background: var(--card);
-  }
-
   @media (max-width: 900px) {
-    .top,
-    .stats {
+    .top {
       grid-template-columns: 1fr;
+    }
+    .made ol {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .roles li span {
-      animation: none;
-      color: var(--ink-3);
-    }
-    .roles li span::after {
-      animation: none;
-      transform: none;
-    }
-    .now {
+    .roles li span,
+    .roles li span::after,
+    .now,
+    .made li {
       animation: none;
       opacity: 1;
+      transform: none;
     }
   }
 </style>
