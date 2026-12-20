@@ -48,6 +48,7 @@ const rows = (l: (typeof L)[number]) => {
           {l.art === 'chart' && (
             <div class="shot art">
               <div class="chart">
+                <p class="cs serif">{p.chart.song}</p>
                 <p class="cn">{p.chart.name}</p>
                 <p class="rk serif">
                   <span>{p.chart.rankK}</span>
@@ -58,6 +59,20 @@ const rows = (l: (typeof L)[number]) => {
                 <p class="ct">{p.chart.note}</p>
               </div>
             </div>
+          )}
+          {l.art === 'hb' && l.hb && (
+            <figure class={`shot art hb${l.hb.rows.some((r) => r.v < 0) ? ' hasneg' : ''}`} style={`--max:${Math.max(...l.hb.rows.map((r) => Math.abs(r.v)))}`}>
+              <figcaption class="hbcap">{l.hb.cap}</figcaption>
+              {l.hb.rows.map((r) => (
+                <div class={`hbrow${r.on ? ' on' : ''}${r.v < 0 ? ' neg' : ''}`}>
+                  <span class="hbk">{r.k}</span>
+                  <span class="hbtrack">
+                    <i style={`--v:${Math.abs(r.v)}`} />
+                    <b class="serif">{r.t}</b>
+                  </span>
+                </div>
+              ))}
+            </figure>
           )}
           {l.art === 'lattice' && (
             <figure class="shot art">
@@ -76,12 +91,21 @@ const rows = (l: (typeof L)[number]) => {
             </figure>
           )}
           <div class="tell">
-            <h3 class="serif">{l.title}</h3>
+            <div class="what">
+              <p class="nm">
+                <b>{l.name}</b>
+                <span>{l.meta}</span>
+              </p>
+              <h3 class="serif">{l.title}</h3>
+            </div>
             <table>
               <thead>
                 <tr>
                   <th />
-                  <th scope="col">{p.beforeK}</th>
+                  <th scope="col">
+                    {p.beforeK}
+                    {l.was && <em>{l.was}</em>}
+                  </th>
                   <th aria-hidden="true" />
                   <th scope="col">{p.nowK}</th>
                 </tr>
@@ -97,13 +121,10 @@ const rows = (l: (typeof L)[number]) => {
                 ))}
               </tbody>
             </table>
-            {l.bar && (
-              <div class="bar" role="img" aria-label={l.bar.k}>
-                <span class="track"><i style="--w:100%" /></span>
-                <span class="track now"><i style={`--w:${Math.max(0.3, (l.bar.after / l.bar.before) * 100)}%`} /></span>
-                <em>{l.bar.k}</em>
-              </div>
-            )}
+            <div class="more" data-more>
+              <button type="button" class="more-btn" data-more-btn aria-expanded="false">{p.moreK}</button>
+              <ul>{l.more.map((m) => <li>{m}</li>)}</ul>
+            </div>
           </div>
           <p class="t-src">
             <b>{p.srcK}</b> {l.src}
@@ -174,6 +195,81 @@ const rows = (l: (typeof L)[number]) => {
     fill: var(--ink);
   }
 
+  .hb {
+    gap: clamp(14px, 2.6vh, 30px);
+    --neg: 0%;
+  }
+
+  .hb.hasneg {
+    --neg: 20%;
+  }
+
+  .hbcap {
+    font-size: clamp(16px, 1.4vw, 26px) !important;
+    color: var(--ink-2) !important;
+  }
+
+  .hbrow {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .hbk {
+    font-size: clamp(15px, 1.25vw, 23px);
+    color: var(--ink-3);
+  }
+
+  .hbrow.on .hbk {
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+
+  .hbtrack {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-left: var(--neg);
+    border-left: 0;
+  }
+
+  .hbtrack i {
+    flex: none;
+    width: calc((100% - var(--neg) - 11em) * var(--v) / var(--max));
+    min-width: 4px;
+    height: clamp(30px, 5.4vh, 60px);
+    border-radius: 4px;
+    background: var(--line-2);
+    transform-origin: left;
+    animation: grow 0.9s var(--ease) 0.4s both;
+  }
+
+  .hbrow.on i {
+    background: var(--accent);
+  }
+
+  .hbtrack b {
+    font-size: clamp(24px, 2.6vw, 50px);
+    font-weight: 600;
+    color: var(--ink-2);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hbrow.on b {
+    color: var(--accent);
+  }
+
+  /* 负数：从零线往左画，读数放在条的右边 */
+  .hbrow.neg .hbtrack {
+    padding-left: 0;
+  }
+
+  .hbrow.neg i {
+    margin-left: calc(var(--neg) - (100% - var(--neg) - 11em) * var(--v) / var(--max));
+    transform-origin: right;
+  }
+
   .chart {
     align-self: flex-start;
     width: min(100%, 560px);
@@ -222,8 +318,36 @@ const rows = (l: (typeof L)[number]) => {
   .tell {
     display: flex;
     flex-direction: column;
-    gap: clamp(18px, 3.6vh, 44px);
+    gap: clamp(12px, 2.4vh, 30px);
     max-width: 1500px;
+  }
+
+  .what {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(6px, 1.2vh, 14px);
+  }
+
+  .nm {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 14px;
+    font-size: clamp(15px, 1.25vw, 24px);
+    color: var(--ink-3);
+  }
+
+  .nm b {
+    font-size: 1.25em;
+    font-weight: 600;
+    color: var(--accent-ink);
+  }
+
+  .cs {
+    margin-bottom: 8px !important;
+    font-size: clamp(18px, 1.7vw, 32px);
+    font-weight: 600;
   }
 
   h3 {
@@ -250,6 +374,14 @@ const rows = (l: (typeof L)[number]) => {
     letter-spacing: 0.14em;
     text-align: left;
     color: var(--ink-3);
+  }
+
+  thead th em {
+    margin-left: 0.6em;
+    font-style: normal;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--ink-2);
   }
 
   thead th:last-child {
@@ -284,11 +416,42 @@ const rows = (l: (typeof L)[number]) => {
   }
 
   .has-img td {
-    font-size: clamp(20px, 2vw, 38px);
+    font-size: clamp(20px, 1.9vw, 36px);
   }
 
   .has-img tbody tr:first-child td {
-    font-size: clamp(28px, 3vw, 58px);
+    font-size: clamp(26px, 2.6vw, 50px);
+  }
+
+  /* 没有配图：左边对照表，右边细讲 */
+  @media (min-width: 901px) {
+    .case:not(.has-img) .tell {
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
+      column-gap: clamp(28px, 4vw, 80px);
+      align-items: start;
+    }
+    .case:not(.has-img) .what {
+      grid-column: 1 / -1;
+    }
+    .case:not(.has-img) .more {
+      margin-top: clamp(20px, 3.4vh, 40px);
+    }
+    .case:not(.has-img) table {
+      width: auto;
+      min-width: 36vw;
+    }
+    .case:not(.has-img) .was {
+      width: auto;
+      padding-right: 1.2em;
+    }
+    .case:not(.has-img) td {
+      font-size: clamp(22px, 2.1vw, 40px);
+      white-space: nowrap;
+    }
+    .case:not(.has-img) tbody tr:first-child td {
+      font-size: clamp(30px, 3.3vw, 64px);
+    }
   }
 
   td {
