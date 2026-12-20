@@ -1,0 +1,88 @@
+---
+/** 演讲目录：每场演讲一张卡，整场都是一个可以直接翻的网页。只有中文。 */
+import Base from '../../layouts/Base.astro';
+import { talk } from '../../i18n/talk';
+import { talkBj } from '../../i18n/talk-beijing';
+
+const clean = (t: string) => t.replace(/[\n*]/g, '');
+const list = [
+  { href: '/talk/beijing/', when: '2026-12', where: talkBj.cover.eyebrow, title: clean(talkBj.cover.title), sub: talkBj.cover.pains.join(' · ') },
+  { href: '/talk/qingdao/', when: '2026-11', where: talk.cover.eyebrow, title: clean(talk.cover.title), sub: talk.cover.pains.join(' · ') },
+];
+---
+
+<Base lang="zh" title="演讲 · 李睿涵" description="李睿涵的分享：每场演讲都是一个可以直接翻的网页。" altPath="/en/">
+  <section class="wrap narrow page">
+    <h1 class="h-display">演讲</h1>
+    <p class="intro muted">每场演讲都是一个网页，点开用 ↑ ↓ 翻页、← → 一步步看。</p>
+    <ul class="list">
+      {
+        list.map((x) => (
+          <li class="reveal">
+            <a href={x.href}>
+              <span class="meta">{x.when} · {x.where}</span>
+              <span class="title serif">{x.title}</span>
+              <span class="sum muted">{x.sub}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</Base>
+
+<style>
+  .page {
+    padding-top: clamp(40px, 7vw, 88px);
+  }
+
+  .intro {
+    margin: 16px 0 0;
+  }
+
+  .list {
+    margin: 40px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .list a {
+    display: grid;
+    gap: 4px;
+    padding: 22px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .meta {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+
+  .draft {
+    font-family: var(--sans);
+    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    border: 1px dashed var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .title {
+    font-size: clamp(21px, 2.6vw, 26px);
+    font-weight: 600;
+    line-height: 1.35;
+    transition: color 0.2s;
+  }
+
+  .list a:hover .title {
+    color: var(--accent-ink);
+  }
+
+  .sum {
+    font-size: 15px;
+  }
+</style>

@@ -1,0 +1,487 @@
+---
+/**
+ * 北京分享封面：一张原创的示意动画。第一幕一个人派一个 AI，一次试一条路；
+ * 按 → 第二幕同时派出 48 个 AI，各走各的路，有的走不通、有的做成了，够得着的范围变大。
+ * 画面是示意，不是数据（讲者备注里写明）。尊重 prefers-reduced-motion：直接画终态。
+ */
+import { talkBj } from '../../../i18n/talk-beijing';
+
+const c = talkBj.cover;
+let ci = 0;
+const lines = c.title.split('\n').map((l) => {
+  let hot = false;
+  const out: { ch: string; hot: boolean }[] = [];
+  for (const ch of l) {
+    if (ch === '*') hot = !hot;
+    else out.push({ ch, hot });
+  }
+  return out;
+});
+const label = c.title.replace(/[\n*]/g, '');
+---
+
+<section class="slide bjcover" data-slide data-notes={c.notes} aria-label="封面" data-stepper>
+  <canvas class="cv" aria-hidden="true" data-bj-canvas></canvas>
+  <div class="inner">
+    <p class="eyebrow rise" style="--i:0">{c.eyebrow}</p>
+    <h1 aria-label={label}>
+      {
+        lines.map((l) => (
+          <span class="ln" aria-hidden="true">
+            {l.map(({ ch, hot }) => (
+              <span class={hot ? 'ch hot' : 'ch'} style={`--i:${ci++}`}>
+                {ch}
+              </span>
+            ))}
+          </span>
+        ))
+      }
+    </h1>
+    <div class="scenes rise" style="--i:14" role="tablist" aria-label="示意图的两幕">
+      {
+        c.scenes.map((s, i) => (
+          <button type="button" role="tab" data-step aria-selected={i === 0 ? 'true' : 'false'}>
+            {s.tab}
+          </button>
+        ))
+      }
+    </div>
+    {
+      c.scenes.map((s, i) => (
+        <p class="num" data-pane={String(i)} hidden={i !== 0}>
+          <b class="serif">{s.n}</b>
+          <span>{s.k}</span>
+        </p>
+      ))
+    }
+    <p class="who rise" style="--i:20"><b class="serif">{c.name}</b><span>{c.role}</span></p>
+  </div>
+  <ul class="legend rise" style="--i:24" aria-label="图例">
+    <li class="me">{c.legend.me}</li>
+    <li class="ai">{c.legend.ai}</li>
+    <li class="ok">{c.legend.ok}</li>
+    <li class="dead">{c.legend.dead}</li>
+    <li class="scope">{c.legend.scope}</li>
+  </ul>
+</section>
+
+<style>
+  .bjcover {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .cv {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .inner {
+    position: relative;
+    width: min(100%, 1600px);
+    margin: 0 auto;
+    padding: 0 var(--pad);
+    pointer-events: none;
+  }
+
+  .inner > * {
+    pointer-events: auto;
+  }
+
+  .eyebrow {
+    margin: 0 0 clamp(16px, 2.4vh, 28px);
+    font-family: var(--mono);
+    font-size: clamp(13px, 1.1vw, 17px);
+    letter-spacing: 0.08em;
+    color: var(--accent-ink);
+  }
+
+  h1 {
+    margin: 0;
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: clamp(44px, 6.6vw, 132px);
+    line-height: 1.06;
+    letter-spacing: -0.01em;
+  }
+
+  .ln {
+    display: block;
+    white-space: nowrap;
+  }
+
+  .ch {
+    display: inline-block;
+    opacity: 0;
+    transform: translateY(0.4em);
+    animation: up 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+    animation-delay: calc(0.15s + var(--i) * 0.05s);
+  }
+
+  .ch.hot {
+    color: var(--accent);
+  }
+
+  .scenes {
+    margin: clamp(24px, 4.4vh, 52px) 0 0;
+    display: inline-flex;
+    padding: 4px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--line-2);
+    background: var(--card);
+  }
+
+  .scenes button {
+    font: inherit;
+    font-size: clamp(14px, 1.2vw, 21px);
+    padding: 0.45em 1.1em;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: transparent;
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  .scenes button[aria-selected='true'] {
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  .scenes button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .num {
+    margin: clamp(14px, 2.4vh, 28px) 0 0;
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+  }
+
+  .num[hidden] {
+    display: none;
+  }
+
+  .num b {
+    font-size: clamp(44px, 5.4vw, 104px);
+    font-weight: 600;
+    line-height: 1;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .num span {
+    font-size: clamp(16px, 1.5vw, 26px);
+    color: var(--ink-2);
+  }
+
+  .who {
+    margin: clamp(20px, 3.6vh, 44px) 0 0;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .who b {
+    font-size: clamp(24px, 2.2vw, 36px);
+    font-weight: 600;
+  }
+
+  .who span {
+    font-size: clamp(15px, 1.2vw, 20px);
+    color: var(--ink-3);
+  }
+
+  .legend {
+    position: absolute;
+    left: var(--pad);
+    bottom: clamp(20px, 4vh, 40px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px clamp(14px, 1.6vw, 28px);
+    font-size: clamp(13px, 1vw, 16px);
+    color: var(--ink-2);
+  }
+
+  .legend li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .legend li::before {
+    content: '';
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    box-sizing: border-box;
+  }
+
+  .legend .me::before {
+    width: 14px;
+    height: 14px;
+    background: var(--ink);
+  }
+
+  .legend .ai::before {
+    border: 2px solid var(--accent);
+    background: var(--bg);
+  }
+
+  .legend .ok::before {
+    background: var(--accent);
+  }
+
+  .legend .dead::before {
+    background: var(--ink-3);
+    opacity: 0.6;
+    border-radius: 2px;
+    height: 3px;
+  }
+
+  .legend .scope::before {
+    width: 16px;
+    height: 16px;
+    border: 1.5px dashed var(--ink-3);
+  }
+
+  .rise {
+    opacity: 0;
+    animation: fade 0.9s ease forwards;
+    animation-delay: calc(0.3s + var(--i) * 0.05s);
+  }
+
+  @keyframes up {
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .bjcover {
+      justify-content: flex-start;
+      padding-top: 12vh;
+    }
+    .legend {
+      right: var(--pad);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ch,
+    .rise {
+      animation: none;
+      opacity: 1;
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-bj-canvas]');
+  if (canvas) init(canvas);
+
+  function init(canvas: HTMLCanvasElement) {
+    const ctx = canvas.getContext('2d')!;
+    const host = canvas.parentElement!;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    type Path = { pts: [number, number][]; ok: boolean; t0: number; dur: number; scene: number };
+    let paths: Path[] = [];
+    let W = 0;
+    let H = 0;
+    let dpr = 1;
+    let ox = 0;
+    let oy = 0;
+    let r1 = 0;
+    let r2 = 0;
+    let scene = 0;
+    let start = 0;
+    let raf = 0;
+    let col = { ink: '', ink3: '', accent: '', bg: '' };
+
+    function build() {
+      let s = 20261220;
+      const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+      // 一条路：从 (x, y) 朝 ang 走，方向慢慢摆动，走到离圆心 reach 为止
+      const walk = (x: number, y: number, ang: number, reach: number) => {
+        const pts: [number, number][] = [[x, y]];
+        let a = ang;
+        let turn = 0;
+        for (let i = 0; i < 400; i++) {
+          turn = turn * 0.8 + (rnd() - 0.5) * 0.13;
+          a += turn;
+          // 轻轻拉回径向，免得绕回圆心
+          const radial = Math.atan2(y - oy, x - ox);
+          if (i > 3) a += Math.sin(radial - a) * 0.14;
+          x += Math.cos(a) * 7;
+          y += Math.sin(a) * 7;
+          pts.push([x, y]);
+          if (Math.hypot(x - ox, y - oy) >= reach) break;
+        }
+        return pts;
+      };
+      paths = [];
+      // 第一幕：一个 AI，一次一条路，前两条走不通，第三条做成
+      [
+        { a: -2.3, reach: 0.6, ok: false },
+        { a: 1.1, reach: 0.75, ok: false },
+        { a: -0.5, reach: 0.95, ok: true },
+      ].forEach((p, i) => paths.push({ pts: walk(ox, oy, p.a, r1 * p.reach), ok: p.ok, t0: 0.5 + i * 1.5, dur: 1.2, scene: 0 }));
+      // 第二幕：16 路，每路中途再分出 2 个，共 48 个
+      const N = 16;
+      for (let i = 0; i < N; i++) {
+        const a = (i / N) * Math.PI * 2 + (rnd() - 0.5) * 0.2;
+        const ok = rnd() < 0.6;
+        const main = walk(ox, oy, a, r2 * (ok ? 0.8 + rnd() * 0.2 : 0.45 + rnd() * 0.3));
+        const t0 = 0.2 + rnd() * 0.9;
+        const dur = 1.6 + rnd() * 0.9;
+        paths.push({ pts: main, ok, t0, dur, scene: 1 });
+        for (const side of [-1, 1]) {
+          const k = Math.floor(main.length * (0.3 + rnd() * 0.3));
+          const [bx, by] = main[k];
+          const ok2 = rnd() < 0.55;
+          const reach = r2 * (ok2 ? 0.7 + rnd() * 0.3 : 0.5 + rnd() * 0.3);
+          const here = Math.hypot(bx - ox, by - oy);
+          const pts = walk(bx, by, a + side * (0.45 + rnd() * 0.35), Math.max(reach, here + 40));
+          paths.push({ pts, ok: ok2, t0: t0 + dur * (k / main.length), dur: 1.2 + rnd() * 0.9, scene: 1 });
+        }
+      }
+    }
+
+    function layout() {
+      dpr = Math.min(devicePixelRatio || 1, 2);
+      W = host.clientWidth;
+      H = host.clientHeight;
+      if (!W || !H) return;
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      const narrow = W <= 900;
+      ox = narrow ? W * 0.5 : W * 0.76;
+      oy = narrow ? H * 0.72 : H * 0.5;
+      r2 = narrow ? Math.min(W * 0.46, H * 0.26) : Math.min(W * 0.215, H * 0.44);
+      r1 = r2 * 0.34;
+      const cs = getComputedStyle(document.documentElement);
+      col = { ink: cs.getPropertyValue('--ink').trim(), ink3: cs.getPropertyValue('--ink-3').trim(), accent: cs.getPropertyValue('--accent').trim(), bg: cs.getPropertyValue('--bg').trim() };
+      build();
+      play();
+    }
+
+    const ease = (x: number) => 1 - Math.pow(1 - x, 3);
+
+    function draw(t: number) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      // 够得着的范围：虚线圈，第二幕从小圈长到大圈
+      const g = scene ? ease(Math.min(1, t / 2.4)) : 0;
+      const R = r1 + (r2 - r1) * g;
+      ctx.beginPath();
+      ctx.arc(ox, oy, R + 14, 0, Math.PI * 2);
+      ctx.fillStyle = col.accent;
+      ctx.globalAlpha = 0.045;
+      ctx.fill();
+      ctx.globalAlpha = 0.55;
+      ctx.setLineDash([5, 7]);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = col.ink3;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      let busy = false;
+      for (const p of paths) {
+        if (p.scene > scene) continue;
+        // 上一幕的路在第二幕里直接是终态
+        const f = p.scene < scene ? 1 : Math.max(0, Math.min(1, (t - p.t0) / p.dur));
+        if (f <= 0) {
+          busy = true;
+          continue;
+        }
+        if (f < 1) busy = true;
+        const n = Math.max(1, Math.floor((p.pts.length - 1) * f));
+        ctx.beginPath();
+        ctx.moveTo(p.pts[0][0], p.pts[0][1]);
+        for (let i = 1; i <= n; i++) ctx.lineTo(p.pts[i][0], p.pts[i][1]);
+        const done = f >= 1;
+        ctx.lineWidth = done && p.ok ? 2 : 1.5;
+        ctx.strokeStyle = done ? (p.ok ? col.accent : col.ink3) : col.ink3;
+        ctx.globalAlpha = done ? (p.ok ? 0.85 : 0.5) : 0.7;
+        ctx.stroke();
+        const [hx, hy] = p.pts[n];
+        ctx.globalAlpha = 1;
+        if (!done) {
+          // 正在走的 AI：空心圆
+          ctx.beginPath();
+          ctx.arc(hx, hy, 5, 0, Math.PI * 2);
+          ctx.fillStyle = col.bg;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = col.accent;
+          ctx.stroke();
+        } else if (p.ok) {
+          ctx.beginPath();
+          ctx.arc(hx, hy, 5.5, 0, Math.PI * 2);
+          ctx.fillStyle = col.accent;
+          ctx.fill();
+        } else {
+          ctx.globalAlpha = 0.6;
+          ctx.fillStyle = col.ink3;
+          ctx.fillRect(hx - 5, hy - 1.5, 10, 3);
+          ctx.globalAlpha = 1;
+        }
+      }
+      // 人：圆心
+      ctx.beginPath();
+      ctx.arc(ox, oy, 20, 0, Math.PI * 2);
+      ctx.fillStyle = col.bg;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(ox, oy, 11, 0, Math.PI * 2);
+      ctx.fillStyle = col.ink;
+      ctx.fill();
+      return busy || (scene === 1 && g < 1);
+    }
+
+    function play() {
+      cancelAnimationFrame(raf);
+      if (!W) return;
+      if (reduce) {
+        draw(99);
+        return;
+      }
+      start = performance.now();
+      const tick = (now: number) => {
+        if (draw((now - start) / 1000)) raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    }
+
+    host.addEventListener('step', (e) => {
+      const i = (e as CustomEvent<number>).detail;
+      if (i === scene) return;
+      scene = i;
+      play();
+    });
+    new ResizeObserver(() => layout()).observe(host);
+  }
+</script>

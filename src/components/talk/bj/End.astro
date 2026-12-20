@@ -1,0 +1,74 @@
+---
+/** 北京分享 06 收尾：一句话，留白，交给同伴。 */
+import { talkBj } from '../../../i18n/talk-beijing';
+
+const e = talkBj.end;
+---
+
+<section class="slide t-slide bjend" data-slide data-notes={e.notes} aria-labelledby="bjend-title">
+  <div class="body t-body">
+    <p class="no">{e.no}</p>
+    <h2 id="bjend-title" class="serif">{e.title}</h2>
+    <p class="say serif">{e.say}</p>
+    <p class="next">{e.next}</p>
+    <p class="who"><b class="serif">{e.name}</b><span>{e.site}</span></p>
+  </div>
+</section>
+
+<style>
+  .body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: clamp(14px, 2.6vh, 32px);
+    max-width: 1500px;
+  }
+
+  .no {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: clamp(14px, 1.1vw, 18px);
+    color: var(--accent-ink);
+  }
+
+  h2 {
+    margin: 0;
+    font-weight: 600;
+    font-size: clamp(40px, 5.6vw, 112px);
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+
+  .say {
+    margin: 0;
+    font-size: clamp(30px, 4vw, 80px);
+    font-weight: 600;
+    line-height: 1.15;
+    color: var(--accent);
+  }
+
+  .next {
+    margin: clamp(12px, 3vh, 40px) 0 0;
+    font-size: clamp(18px, 1.8vw, 32px);
+    color: var(--ink-2);
+  }
+
+  .who {
+    margin: clamp(12px, 3vh, 40px) 0 0;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+  }
+
+  .who b {
+    font-size: clamp(22px, 2vw, 34px);
+    font-weight: 600;
+  }
+
+  .who span {
+    font-family: var(--mono);
+    font-size: clamp(14px, 1.1vw, 19px);
+    color: var(--ink-3);
+  }
+</style>

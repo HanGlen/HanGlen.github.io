@@ -1,0 +1,25 @@
+---
+/**
+ * 北京小学分享的网页演讲稿。翻页引擎在 src/components/talk/Deck.astro，文案在 src/i18n/talk-beijing.ts。
+ * 规划见 docs/talk-beijing-plan.md。
+ */
+import Deck from '../talk/Deck.astro';
+import Cover from '../talk/bj/Cover.astro';
+import Me from '../talk/bj/Me.astro';
+import Power from '../talk/bj/Power.astro';
+import Bigco from '../talk/bj/Bigco.astro';
+import Byd from '../talk/bj/Byd.astro';
+import Firm from '../talk/bj/Firm.astro';
+import End from '../talk/bj/End.astro';
+import { talkBj } from '../../i18n/talk-beijing';
+---
+
+<Deck title={talkBj.title} description={talkBj.description} keys={talkBj.keys}>
+  <Cover />
+  <Me />
+  <Power />
+  <Bigco />
+  <Byd />
+  <Firm />
+  <End />
+</Deck>
