@@ -1,68 +1,53 @@
 ---
 /**
- * 北京分享封面：一张原创的示意动画。第一幕一个人派一个 AI，一次试一条路；
- * 按 → 第二幕同时派出 48 个 AI，各走各的路，有的走不通、有的做成了，够得着的范围变大。
- * 画面是示意，不是数据（讲者备注里写明）。尊重 prefers-reduced-motion：直接画终态。
+ * 北京分享封面：一幅自己画的等高线山景，← → 一幕幕讲「一个人 → 一个人带一队 AI → 上山」。
+ * 第 0 幕是标题，后面七幕各一句（talkBj.cover.story）。地形在离屏画布上画一次，镜头只做平移和缩放；
+ * 人、AI、范围、路线每帧按进度 t 现画。是示意图，不是数据。prefers-reduced-motion 时直接跳到每一幕的终态。
  */
 import { talkBj } from '../../../i18n/talk-beijing';
 
 const c = talkBj.cover;
-let ci = 0;
-const lines = c.title.split('\n').map((l) => {
-  let hot = false;
-  const out: { ch: string; hot: boolean }[] = [];
-  for (const ch of l) {
-    if (ch === '*') hot = !hot;
-    else out.push({ ch, hot });
-  }
-  return out;
-});
 const label = c.title.replace(/[\n*]/g, '');
+const titleLines = c.title.split('\n').map((l) => l.replace(/\*/g, ''));
 ---
 
 <section class="slide bjcover" data-slide data-notes={c.notes} aria-label="封面" data-stepper>
   <canvas class="cv" aria-hidden="true" data-bj-canvas></canvas>
   <div class="inner">
-    <p class="eyebrow rise" style="--i:0">{c.eyebrow}</p>
-    <h1 aria-label={label}>
+    <div class="pane title" data-pane="0">
+      <p class="eyebrow">{c.eyebrow}</p>
+      <h1 aria-label={label}>
+        {titleLines.map((l) => <span aria-hidden="true">{l}</span>)}
+      </h1>
+      <p class="who"><b class="serif">{c.name}</b><span>{c.role}</span></p>
+    </div>
+    {
+      c.story.map(
+        (s, i) =>
+          i > 0 && (
+            <p class="pane cap serif" data-pane={String(i)} hidden>
+              {s.split('\n').map((l) => <span>{l}</span>)}
+            </p>
+          ),
+      )
+    }
+  </div>
+  <div class="bar">
+    <div class="dashes" role="tablist" aria-label="开场的八幕">
       {
-        lines.map((l) => (
-          <span class="ln" aria-hidden="true">
-            {l.map(({ ch, hot }) => (
-              <span class={hot ? 'ch hot' : 'ch'} style={`--i:${ci++}`}>
-                {ch}
-              </span>
-            ))}
-          </span>
-        ))
-      }
-    </h1>
-    <div class="scenes rise" style="--i:14" role="tablist" aria-label="示意图的两幕">
-      {
-        c.scenes.map((s, i) => (
-          <button type="button" role="tab" data-step aria-selected={i === 0 ? 'true' : 'false'}>
-            {s.tab}
-          </button>
+        c.story.map((_, i) => (
+          <button type="button" role="tab" data-step aria-selected={i === 0 ? 'true' : 'false'} aria-label={c.stepLabel.replace('{n}', String(i + 1))} />
         ))
       }
     </div>
-    {
-      c.scenes.map((s, i) => (
-        <p class="num" data-pane={String(i)} hidden={i !== 0}>
-          <b class="serif">{s.n}</b>
-          <span>{s.k}</span>
-        </p>
-      ))
-    }
-    <p class="who rise" style="--i:20"><b class="serif">{c.name}</b><span>{c.role}</span></p>
+    <ul class="legend" aria-label="图例">
+      <li class="scope">{c.legend.scope}</li>
+      <li class="dead">{c.legend.dead}</li>
+      <li class="ok">{c.legend.ok}</li>
+      <li class="ai">{c.legend.ai}</li>
+      <li class="me">{c.legend.me}</li>
+    </ul>
   </div>
-  <ul class="legend rise" style="--i:24" aria-label="图例">
-    <li class="me">{c.legend.me}</li>
-    <li class="ai">{c.legend.ai}</li>
-    <li class="ok">{c.legend.ok}</li>
-    <li class="dead">{c.legend.dead}</li>
-    <li class="scope">{c.legend.scope}</li>
-  </ul>
 </section>
 
 <style>
@@ -83,21 +68,30 @@ const label = c.title.replace(/[\n*]/g, '');
 
   .inner {
     position: relative;
-    width: min(100%, 1600px);
-    margin: 0 auto;
+    width: 100%;
     padding: 0 var(--pad);
     pointer-events: none;
   }
 
-  .inner > * {
-    pointer-events: auto;
+  .pane[hidden] {
+    display: none;
+  }
+
+  .pane {
+    animation: cap-in 0.9s var(--ease) both;
+  }
+
+  @keyframes cap-in {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+      filter: blur(6px);
+    }
   }
 
   .eyebrow {
     margin: 0 0 clamp(16px, 2.4vh, 28px);
-    font-family: var(--mono);
-    font-size: clamp(13px, 1.1vw, 17px);
-    letter-spacing: 0.08em;
+    font-size: clamp(14px, 1.15vw, 20px);
     color: var(--accent-ink);
   }
 
@@ -105,85 +99,18 @@ const label = c.title.replace(/[\n*]/g, '');
     margin: 0;
     font-family: var(--serif);
     font-weight: 600;
-    font-size: clamp(44px, 6.6vw, 132px);
-    line-height: 1.06;
+    font-size: clamp(44px, 6.4vw, 128px);
+    line-height: 1.08;
     letter-spacing: -0.01em;
   }
 
-  .ln {
+  h1 span {
     display: block;
     white-space: nowrap;
   }
 
-  .ch {
-    display: inline-block;
-    opacity: 0;
-    transform: translateY(0.4em);
-    animation: up 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
-    animation-delay: calc(0.15s + var(--i) * 0.05s);
-  }
-
-  .ch.hot {
-    color: var(--accent);
-  }
-
-  .scenes {
-    margin: clamp(24px, 4.4vh, 52px) 0 0;
-    display: inline-flex;
-    padding: 4px;
-    border-radius: var(--r-pill);
-    border: 1px solid var(--line-2);
-    background: var(--card);
-  }
-
-  .scenes button {
-    font: inherit;
-    font-size: clamp(14px, 1.2vw, 21px);
-    padding: 0.45em 1.1em;
-    border: 0;
-    border-radius: var(--r-pill);
-    background: transparent;
-    color: var(--ink-2);
-    cursor: pointer;
-    transition: background 0.3s, color 0.3s;
-  }
-
-  .scenes button[aria-selected='true'] {
-    background: var(--ink);
-    color: var(--bg);
-  }
-
-  .scenes button:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-
-  .num {
-    margin: clamp(14px, 2.4vh, 28px) 0 0;
-    display: flex;
-    align-items: baseline;
-    gap: 14px;
-  }
-
-  .num[hidden] {
-    display: none;
-  }
-
-  .num b {
-    font-size: clamp(44px, 5.4vw, 104px);
-    font-weight: 600;
-    line-height: 1;
-    color: var(--accent);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .num span {
-    font-size: clamp(16px, 1.5vw, 26px);
-    color: var(--ink-2);
-  }
-
   .who {
-    margin: clamp(20px, 3.6vh, 44px) 0 0;
+    margin: clamp(24px, 4vh, 48px) 0 0;
     display: flex;
     align-items: baseline;
     gap: 16px;
@@ -191,27 +118,93 @@ const label = c.title.replace(/[\n*]/g, '');
   }
 
   .who b {
-    font-size: clamp(24px, 2.2vw, 36px);
+    font-size: clamp(24px, 2.2vw, 38px);
     font-weight: 600;
   }
 
   .who span {
-    font-size: clamp(15px, 1.2vw, 20px);
-    color: var(--ink-3);
+    font-size: clamp(15px, 1.25vw, 22px);
+    color: var(--ink-2);
+  }
+
+  .cap {
+    margin: 0;
+    max-width: 16em;
+    font-size: clamp(28px, 3.1vw, 60px);
+    font-weight: 500;
+    line-height: 1.28;
+    color: var(--ink);
+  }
+
+  .cap span {
+    display: block;
+  }
+
+  .bar {
+    position: absolute;
+    left: var(--pad);
+    right: var(--pad);
+    bottom: clamp(24px, 5vh, 48px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .dashes {
+    display: flex;
+    gap: 6px;
+  }
+
+  .dashes button {
+    width: clamp(20px, 2vw, 36px);
+    height: 24px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .dashes button::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 11px;
+    height: 2px;
+    background: var(--line-2);
+    transition: background 0.3s;
+  }
+
+  .dashes button.seen::before {
+    background: var(--ink);
+  }
+
+  .dashes button[aria-selected='true']::before {
+    background: var(--accent);
+    height: 3px;
+  }
+
+  .dashes button:focus-visible {
+    outline: none;
   }
 
   .legend {
-    position: absolute;
-    left: var(--pad);
-    bottom: clamp(20px, 4vh, 40px);
     margin: 0;
     padding: 0;
     list-style: none;
     display: flex;
     flex-wrap: wrap;
     gap: 6px clamp(14px, 1.6vw, 28px);
-    font-size: clamp(13px, 1vw, 16px);
+    font-size: clamp(13px, 1vw, 17px);
     color: var(--ink-2);
+    transition: opacity 0.6s;
+  }
+
+  /* 图例跟着画面出现：标题那一幕不显示 */
+  .bjcover[data-at='0'] .legend {
+    opacity: 0;
   }
 
   .legend li {
@@ -222,80 +215,60 @@ const label = c.title.replace(/[\n*]/g, '');
 
   .legend li::before {
     content: '';
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
+    width: 9px;
+    height: 9px;
     box-sizing: border-box;
   }
 
   .legend .me::before {
-    width: 14px;
-    height: 14px;
-    background: var(--ink);
+    width: 7px;
+    height: 16px;
+    border-radius: 4px 4px 1px 1px;
+    background: var(--ink-2);
   }
 
   .legend .ai::before {
-    border: 2px solid var(--accent);
-    background: var(--bg);
+    background: var(--accent);
+    transform: rotate(45deg);
   }
 
   .legend .ok::before {
-    background: var(--accent);
+    width: 12px;
+    height: 7px;
+    border-left: 2px solid var(--accent);
+    border-bottom: 2px solid var(--accent);
+    transform: rotate(-45deg) translateY(-2px);
   }
 
   .legend .dead::before {
-    background: var(--ink-3);
-    opacity: 0.6;
-    border-radius: 2px;
-    height: 3px;
+    width: 12px;
+    height: 12px;
+    background:
+      linear-gradient(45deg, transparent 44%, var(--accent) 44% 56%, transparent 56%),
+      linear-gradient(-45deg, transparent 44%, var(--accent) 44% 56%, transparent 56%);
+    opacity: 0.75;
   }
 
   .legend .scope::before {
-    width: 16px;
-    height: 16px;
-    border: 1.5px dashed var(--ink-3);
-  }
-
-  .rise {
-    opacity: 0;
-    animation: fade 0.9s ease forwards;
-    animation-delay: calc(0.3s + var(--i) * 0.05s);
-  }
-
-  @keyframes up {
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-
-  @keyframes fade {
-    from {
-      opacity: 0;
-      transform: translateY(10px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
+    width: 2px;
+    height: 14px;
+    background: var(--ink-2);
+    box-shadow: 4px -4px 0 1px var(--ink-2);
   }
 
   @media (max-width: 900px) {
     .bjcover {
       justify-content: flex-start;
-      padding-top: 12vh;
+      padding-top: 10vh;
     }
     .legend {
-      right: var(--pad);
+      display: none;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .ch,
-    .rise {
+    .pane {
       animation: none;
-      opacity: 1;
-      transform: none;
     }
   }
 </style>
@@ -308,180 +281,445 @@ const label = c.title.replace(/[\n*]/g, '');
     const ctx = canvas.getContext('2d')!;
     const host = canvas.parentElement!;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    type Path = { pts: [number, number][]; ok: boolean; t0: number; dur: number; scene: number };
-    let paths: Path[] = [];
     let W = 0;
     let H = 0;
     let dpr = 1;
-    let ox = 0;
-    let oy = 0;
-    let r1 = 0;
-    let r2 = 0;
-    let scene = 0;
-    let start = 0;
+    let land: HTMLCanvasElement | null = null;
+    const LS = 1.6; // 离屏地形的倍率：镜头最多拉近 2 倍
+    let col = { ink: '', ink2: '', ink3: '', accent: '', bg: '' };
+    let t = 0; // 当前进度，0–7 的小数
+    let from = 0;
+    let to = 0;
+    let t0 = 0;
+    let dur = 0;
     let raf = 0;
-    let col = { ink: '', ink3: '', accent: '', bg: '' };
+    let narrow = false;
 
-    function build() {
-      let s = 20261220;
-      const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-      // 一条路：从 (x, y) 朝 ang 走，方向慢慢摆动，走到离圆心 reach 为止
-      const walk = (x: number, y: number, ang: number, reach: number) => {
-        const pts: [number, number][] = [[x, y]];
-        let a = ang;
-        let turn = 0;
-        for (let i = 0; i < 400; i++) {
-          turn = turn * 0.8 + (rnd() - 0.5) * 0.13;
-          a += turn;
-          // 轻轻拉回径向，免得绕回圆心
-          const radial = Math.atan2(y - oy, x - ox);
-          if (i > 3) a += Math.sin(radial - a) * 0.14;
-          x += Math.cos(a) * 7;
-          y += Math.sin(a) * 7;
-          pts.push([x, y]);
-          if (Math.hypot(x - ox, y - oy) >= reach) break;
-        }
-        return pts;
-      };
-      paths = [];
-      // 第一幕：一个 AI，一次一条路，前两条走不通，第三条做成
-      [
-        { a: -2.3, reach: 0.6, ok: false },
-        { a: 1.1, reach: 0.75, ok: false },
-        { a: -0.5, reach: 0.95, ok: true },
-      ].forEach((p, i) => paths.push({ pts: walk(ox, oy, p.a, r1 * p.reach), ok: p.ok, t0: 0.5 + i * 1.5, dur: 1.2, scene: 0 }));
-      // 第二幕：16 路，每路中途再分出 2 个，共 48 个
-      const N = 16;
-      for (let i = 0; i < N; i++) {
-        const a = (i / N) * Math.PI * 2 + (rnd() - 0.5) * 0.2;
-        const ok = rnd() < 0.6;
-        const main = walk(ox, oy, a, r2 * (ok ? 0.8 + rnd() * 0.2 : 0.45 + rnd() * 0.3));
-        const t0 = 0.2 + rnd() * 0.9;
-        const dur = 1.6 + rnd() * 0.9;
-        paths.push({ pts: main, ok, t0, dur, scene: 1 });
-        for (const side of [-1, 1]) {
-          const k = Math.floor(main.length * (0.3 + rnd() * 0.3));
-          const [bx, by] = main[k];
-          const ok2 = rnd() < 0.55;
-          const reach = r2 * (ok2 ? 0.7 + rnd() * 0.3 : 0.5 + rnd() * 0.3);
-          const here = Math.hypot(bx - ox, by - oy);
-          const pts = walk(bx, by, a + side * (0.45 + rnd() * 0.35), Math.max(reach, here + 40));
-          paths.push({ pts, ok: ok2, t0: t0 + dur * (k / main.length), dur: 1.2 + rnd() * 0.9, scene: 1 });
+    // ---- 地形：h(x, z)，x 横向 0–1，z 远 0 → 近 1 ----
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const G = 64;
+    const grid: number[] = Array.from({ length: G * G }, () => rnd());
+    const vnoise = (x: number, y: number) => {
+      const xi = Math.floor(x);
+      const yi = Math.floor(y);
+      const fx = x - xi;
+      const fy = y - yi;
+      const g = (a: number, b: number) => grid[(((b % G) + G) % G) * G + (((a % G) + G) % G)];
+      const sx = fx * fx * (3 - 2 * fx);
+      const sy = fy * fy * (3 - 2 * fy);
+      return (g(xi, yi) * (1 - sx) + g(xi + 1, yi) * sx) * (1 - sy) + (g(xi, yi + 1) * (1 - sx) + g(xi + 1, yi + 1) * sx) * sy;
+    };
+    const sstep = (a: number, b: number, x: number) => {
+      const k = Math.max(0, Math.min(1, (x - a) / (b - a)));
+      return k * k * (3 - 2 * k);
+    };
+    const PEAK = { x: 0.74, z: 0.24 };
+    const HILL = { x: 0.6, z: 0.66 };
+    const cone = (x: number, z: number, cx: number, cz: number, r: number, hgt: number, pow: number) => {
+      const d = Math.hypot((x - cx) / r, (z - cz) / (r * 1.15));
+      return d >= 1 ? 0 : hgt * Math.pow(1 - d, pow);
+    };
+    const ridged = (x: number, z: number, f: number) => 1 - Math.abs(2 * vnoise(x * f, z * f) - 1);
+    function h0(x: number, z: number) {
+      let v = 0.012 + 0.032 * vnoise(x * 3.2 + 1, z * 3.2) + 0.006 * vnoise(x * 14, z * 14);
+      // 主峰和两肩：越高越嶙峋
+      const main = cone(x, z, PEAK.x, PEAK.z, 0.3, 0.37, 1.2) + cone(x, z, 0.55, 0.32, 0.2, 0.12, 1.2) + cone(x, z, 0.95, 0.33, 0.22, 0.14, 1.2);
+      v += main * (0.6 + 0.3 * ridged(x + 7, z, 5) + 0.16 * ridged(x, z + 3, 13) + 0.06 * ridged(x, z, 31));
+      // 近处的小山包
+      v += 0.105 * Math.exp(-(((x - HILL.x) / 0.075) ** 2 + ((z - HILL.z) / 0.07) ** 2));
+      v += 0.03 * Math.exp(-(((x - 0.86) / 0.1) ** 2 + ((z - 0.74) / 0.08) ** 2));
+      // 左边留给文字：地形往左渐渐平掉
+      return v * (0.25 + 0.75 * sstep(0.16, 0.48, x));
+    }
+    // 高度先算成一张网格，画地形和放东西都从这里取，保证对得上
+    const GX = 720;
+    const GZ = 440;
+    const X0 = -0.02;
+    const X1 = 1.02;
+    const Z0 = -0.04;
+    const Z1 = 1.1;
+    const HG = new Float32Array((GX + 1) * (GZ + 1));
+    for (let j = 0; j <= GZ; j++) for (let i = 0; i <= GX; i++) HG[j * (GX + 1) + i] = h0(X0 + ((X1 - X0) * i) / GX, Z0 + ((Z1 - Z0) * j) / GZ);
+    function h(x: number, z: number) {
+      const fx = Math.max(0, Math.min(GX - 1e-6, ((x - X0) / (X1 - X0)) * GX));
+      const fz = Math.max(0, Math.min(GZ - 1e-6, ((z - Z0) / (Z1 - Z0)) * GZ));
+      const i = Math.floor(fx);
+      const j = Math.floor(fz);
+      const a = fx - i;
+      const b = fz - j;
+      const o = j * (GX + 1) + i;
+      return (HG[o] * (1 - a) + HG[o + 1] * a) * (1 - b) + (HG[o + GX + 1] * (1 - a) + HG[o + GX + 2] * a) * b;
+    }
+    /** 世界坐标（镜头 1 倍时的像素） */
+    const wx = (x: number) => x * W;
+    const wy = (x: number, z: number) => (0.24 + 0.72 * z) * H - h(x, z) * H * 0.92;
+
+    const rgb = (c: string) => {
+      const m = c.match(/^#(..)(..)(..)$/);
+      return m ? m.slice(1).map((v) => parseInt(v, 16)) : [128, 128, 128];
+    };
+
+    /** 浮雕地形：每一列从近往远扫，只画比前面更高的部分；明暗按坡向算，叠等高线，远处和低处罩一层雾 */
+    function buildLand() {
+      land = document.createElement('canvas');
+      const LW = Math.round(W * LS);
+      const LH = Math.round(H * LS);
+      land.width = LW;
+      land.height = LH;
+      const g = land.getContext('2d')!;
+      const img = g.createImageData(LW, LH);
+      const d = img.data;
+      const bg = rgb(col.bg);
+      const ink = rgb(col.ink);
+      const dz = (Z1 - Z0) / GZ;
+      for (let px = 0; px < LW; px++) {
+        const x = px / LW;
+        const fx = Math.max(0, Math.min(GX - 1.001, ((x - X0) / (X1 - X0)) * GX));
+        const i = Math.floor(fx);
+        const a = fx - i;
+        let ybuf = LH;
+        let prev = -1;
+        for (let j = GZ; j >= 0; j--) {
+          const o = j * (GX + 1) + i;
+          const hh = HG[o] * (1 - a) + HG[o + 1] * a;
+          const z = Z0 + dz * j;
+          const y = Math.round(((0.24 + 0.72 * z) * H - hh * H * 0.92) * LS);
+          if (prev < 0) prev = hh;
+          if (y < ybuf) {
+            // 光从左上来：朝右、背着看的人的坡面暗
+            const sxl = (HG[o + 1] - HG[o]) * GX;
+            const szl = (hh - prev) / dz;
+            let k = 0.1 + Math.max(0, sxl) * 0.085 + Math.max(0, szl) * 0.03 - Math.max(0, -sxl) * 0.02;
+            // 等高线：线宽跟着坡度走，陡的地方不会断成一截一截
+            const lv = hh / 0.0115;
+            const wdt = Math.min(0.45, ((Math.abs(hh - prev) + Math.abs(HG[o + 1] - HG[o])) / 0.0115) * 1.1 + 0.02);
+            if (lv - Math.floor(lv) < wdt) k += 0.17;
+            const mist = sstep(0.1, 0.46, x) * Math.min(1, 0.3 + 0.75 * sstep(0.05, 0.95, z) + hh * 2.4);
+            k = Math.max(0, Math.min(0.62, k)) * mist;
+            const r = bg[0] + (ink[0] - bg[0]) * k;
+            const gg = bg[1] + (ink[1] - bg[1]) * k;
+            const bb = bg[2] + (ink[2] - bg[2]) * k;
+            for (let yy = Math.max(0, y); yy < ybuf; yy++) {
+              const q = (yy * LW + px) * 4;
+              d[q] = r;
+              d[q + 1] = gg;
+              d[q + 2] = bb;
+              d[q + 3] = 255;
+            }
+            ybuf = y;
+          }
+          prev = hh;
         }
       }
+      g.putImageData(img, 0, 0);
     }
 
-    function layout() {
-      dpr = Math.min(devicePixelRatio || 1, 2);
-      W = host.clientWidth;
-      H = host.clientHeight;
-      if (!W || !H) return;
-      canvas.width = Math.round(W * dpr);
-      canvas.height = Math.round(H * dpr);
-      const narrow = W <= 900;
-      ox = narrow ? W * 0.5 : W * 0.76;
-      oy = narrow ? H * 0.72 : H * 0.5;
-      r2 = narrow ? Math.min(W * 0.46, H * 0.26) : Math.min(W * 0.215, H * 0.44);
-      r1 = r2 * 0.34;
-      const cs = getComputedStyle(document.documentElement);
-      col = { ink: cs.getPropertyValue('--ink').trim(), ink3: cs.getPropertyValue('--ink-3').trim(), accent: cs.getPropertyValue('--accent').trim(), bg: cs.getPropertyValue('--bg').trim() };
-      build();
-      play();
+    // ---- 画面里的东西 ----
+    type XZ = [number, number];
+    const A: XZ = [0.5, 0.82];
+    const B: XZ = [HILL.x, HILL.z + 0.005];
+    const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+    const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+    const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+    const loop = (cx: number, cz: number, rx: number, rz: number, ph: number): XZ[] =>
+      Array.from({ length: 73 }, (_, i) => {
+        const a = (i / 72) * Math.PI * 2;
+        const w = 1 + 0.14 * Math.sin(a * 3 + ph) + 0.08 * Math.sin(a * 5 + ph * 2);
+        return [cx + Math.cos(a) * rx * w, cz + Math.sin(a) * rz * w] as XZ;
+      });
+    const scope0 = loop(0.565, 0.745, 0.115, 0.115, 1);
+    seed = 99;
+    const agents = Array.from({ length: 14 }, (_, i) => {
+      const a = (i / 14) * Math.PI * 2 + rnd();
+      const near: XZ = [A[0] + Math.cos(a) * (0.012 + rnd() * 0.02), A[1] + Math.sin(a) * (0.008 + rnd() * 0.012) + 0.012];
+      const r = 0.45 + rnd() * 0.45;
+      const far: XZ = [0.565 + Math.cos(a) * 0.105 * r, 0.75 + Math.sin(a) * 0.1 * r];
+      return { near, far, fate: i % 3 === 0 ? 'dead' : i % 3 === 1 ? 'ok' : 'ai', d: rnd() * 0.3 };
+    });
+    const climb: XZ[] = Array.from({ length: 30 }, (_, i) => {
+      const k = i / 29;
+      return [lerp(A[0], B[0], k) + Math.sin(k * Math.PI) * 0.035, lerp(A[1], B[1], k)] as XZ;
+    });
+    const camps = [
+      { c: [0.84, 0.74] as XZ, r: 0.06 },
+      { c: [0.47, 0.56] as XZ, r: 0.05 },
+      { c: [0.68, 0.5] as XZ, r: 0.055 },
+      { c: [0.9, 0.52] as XZ, r: 0.05 },
+      { c: [0.56, 0.4] as XZ, r: 0.045 },
+    ].map((k, i) => ({
+      ...k,
+      ring: loop(k.c[0], k.c[1], k.r, k.r * 0.9, i * 1.7),
+      dots: Array.from({ length: 6 }, () => [k.c[0] + (rnd() - 0.5) * k.r * 1.3, k.c[1] + (rnd() - 0.5) * k.r * 1.1] as XZ),
+    }));
+    const routes = camps.map((k, i) => {
+      const n = 40;
+      const end: XZ = [PEAK.x + (i - 2) * 0.012, PEAK.z + 0.02];
+      return Array.from({ length: n }, (_, j) => {
+        const q = j / (n - 1);
+        return [lerp(k.c[0], end[0], q) + Math.sin(q * Math.PI * (2 + (i % 2))) * 0.03 * (1 - q), lerp(k.c[1], end[1], q)] as XZ;
+      });
+    });
+
+    // 每一幕的镜头：中心（世界坐标的比例）和倍率
+    const cams = [
+      [0.5, 0.5, 1],
+      [0.36, 0.72, 1.7],
+      [0.36, 0.72, 1.7],
+      [0.4, 0.7, 1.6],
+      [0.41, 0.69, 1.75],
+      [0.44, 0.63, 2],
+      [0.5, 0.53, 1.14],
+      [0.5, 0.5, 1],
+    ];
+    const camsNarrow = [
+      [0.62, 0.42, 0.9],
+      [0.52, 0.66, 1.5],
+      [0.52, 0.66, 1.5],
+      [0.56, 0.6, 1.5],
+      [0.56, 0.6, 1.6],
+      [0.6, 0.54, 1.9],
+      [0.66, 0.42, 0.95],
+      [0.66, 0.4, 0.9],
+    ];
+    let cam = [0.5, 0.5, 1];
+
+    const sx = (x: number) => (wx(x) - cam[0] * W) * cam[2] + W / 2;
+    const sy = (x: number, z: number) => (wy(x, z) - cam[1] * H) * cam[2] + (narrow ? H * 0.66 : H / 2);
+    const P = (p: XZ): [number, number] => [sx(p[0]), sy(p[0], p[1])];
+
+    function line(pts: XZ[], k: number, close = false) {
+      const n = Math.max(2, Math.round((pts.length - 1) * k) + 1);
+      ctx.beginPath();
+      for (let i = 0; i < n; i++) {
+        const [x, y] = P(pts[i]);
+        if (i) ctx.lineTo(x, y);
+        else ctx.moveTo(x, y);
+      }
+      if (close && k >= 1) ctx.closePath();
+      ctx.stroke();
+    }
+    const u = () => (H / 1080) * Math.sqrt(cam[2]);
+    function person(p: XZ, a = 1, s = 1) {
+      const [x, y] = P(p);
+      const k = u() * s * 1.5;
+      ctx.globalAlpha = 0.18 * a;
+      ctx.fillStyle = col.ink;
+      ctx.beginPath();
+      ctx.ellipse(x + 5 * k, y + 1, 9 * k, 2.2 * k, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = a;
+      ctx.fillStyle = col.ink2;
+      ctx.beginPath();
+      ctx.moveTo(x - 2.6 * k, y);
+      ctx.lineTo(x - 3.4 * k, y - 15 * k);
+      ctx.quadraticCurveTo(x, y - 18.5 * k, x + 3.4 * k, y - 15 * k);
+      ctx.lineTo(x + 2.6 * k, y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(x, y - 21 * k, 2.9 * k, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    function diamond(p: XZ, a = 1) {
+      const [x, y] = P(p);
+      const k = 4.4 * u();
+      ctx.globalAlpha = a;
+      ctx.fillStyle = col.accent;
+      ctx.beginPath();
+      ctx.moveTo(x, y - k * 1.9);
+      ctx.lineTo(x + k, y - k * 0.9);
+      ctx.lineTo(x, y + k * 0.1);
+      ctx.lineTo(x - k, y - k * 0.9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    function check(p: XZ, a = 1) {
+      const [x, y] = P(p);
+      const k = 5 * u();
+      ctx.globalAlpha = a;
+      ctx.strokeStyle = col.accent;
+      ctx.lineWidth = 2 * u();
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x - k, y - k * 0.9);
+      ctx.lineTo(x - k * 0.25, y - k * 0.1);
+      ctx.lineTo(x + k * 1.1, y - k * 1.9);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    function cross(p: XZ, a = 1) {
+      const [x, y] = P(p);
+      const k = 4 * u();
+      ctx.globalAlpha = 0.7 * a;
+      ctx.strokeStyle = col.accent;
+      ctx.lineWidth = 1.6 * u();
+      ctx.beginPath();
+      ctx.moveTo(x - k, y - k * 1.8);
+      ctx.lineTo(x + k, y + k * 0.2 - k);
+      ctx.moveTo(x + k, y - k * 1.8);
+      ctx.lineTo(x - k, y + k * 0.2 - k);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    function flag(p: XZ, a = 1) {
+      const [x, y] = P(p);
+      const k = u();
+      ctx.globalAlpha = a;
+      ctx.strokeStyle = col.ink2;
+      ctx.fillStyle = col.ink2;
+      ctx.lineWidth = 1.3 * k;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x, y - 13 * k);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x, y - 13 * k);
+      ctx.lineTo(x + 7 * k, y - 10.5 * k);
+      ctx.lineTo(x, y - 8 * k);
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = 1;
     }
 
-    const ease = (x: number) => 1 - Math.pow(1 - x, 3);
-
-    function draw(t: number) {
+    function draw() {
+      const i = Math.min(6, Math.floor(t));
+      const f = ease(t - i);
+      const C = narrow ? camsNarrow : cams;
+      cam = [0, 1, 2].map((j) => lerp(C[i][j], C[i + 1][j], f));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
-      // 够得着的范围：虚线圈，第二幕从小圈长到大圈
-      const g = scene ? ease(Math.min(1, t / 2.4)) : 0;
-      const R = r1 + (r2 - r1) * g;
-      ctx.beginPath();
-      ctx.arc(ox, oy, R + 14, 0, Math.PI * 2);
-      ctx.fillStyle = col.accent;
-      ctx.globalAlpha = 0.045;
-      ctx.fill();
-      ctx.globalAlpha = 0.55;
-      ctx.setLineDash([5, 7]);
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = col.ink3;
-      ctx.stroke();
-      ctx.setLineDash([]);
-      let busy = false;
-      for (const p of paths) {
-        if (p.scene > scene) continue;
-        // 上一幕的路在第二幕里直接是终态
-        const f = p.scene < scene ? 1 : Math.max(0, Math.min(1, (t - p.t0) / p.dur));
-        if (f <= 0) {
-          busy = true;
-          continue;
-        }
-        if (f < 1) busy = true;
-        const n = Math.max(1, Math.floor((p.pts.length - 1) * f));
-        ctx.beginPath();
-        ctx.moveTo(p.pts[0][0], p.pts[0][1]);
-        for (let i = 1; i <= n; i++) ctx.lineTo(p.pts[i][0], p.pts[i][1]);
-        const done = f >= 1;
-        ctx.lineWidth = done && p.ok ? 2 : 1.5;
-        ctx.strokeStyle = done ? (p.ok ? col.accent : col.ink3) : col.ink3;
-        ctx.globalAlpha = done ? (p.ok ? 0.85 : 0.5) : 0.7;
-        ctx.stroke();
-        const [hx, hy] = p.pts[n];
-        ctx.globalAlpha = 1;
-        if (!done) {
-          // 正在走的 AI：空心圆
-          ctx.beginPath();
-          ctx.arc(hx, hy, 5, 0, Math.PI * 2);
-          ctx.fillStyle = col.bg;
-          ctx.fill();
-          ctx.lineWidth = 2;
-          ctx.strokeStyle = col.accent;
-          ctx.stroke();
-        } else if (p.ok) {
-          ctx.beginPath();
-          ctx.arc(hx, hy, 5.5, 0, Math.PI * 2);
-          ctx.fillStyle = col.accent;
-          ctx.fill();
-        } else {
-          ctx.globalAlpha = 0.6;
-          ctx.fillStyle = col.ink3;
-          ctx.fillRect(hx - 5, hy - 1.5, 10, 3);
-          ctx.globalAlpha = 1;
-        }
+      if (land) {
+        const z = cam[2];
+        ctx.drawImage(land, W / 2 - cam[0] * W * z, (narrow ? H * 0.66 : H / 2) - cam[1] * H * z, W * z, H * z);
       }
-      // 人：圆心
-      ctx.beginPath();
-      ctx.arc(ox, oy, 20, 0, Math.PI * 2);
-      ctx.fillStyle = col.bg;
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(ox, oy, 11, 0, Math.PI * 2);
-      ctx.fillStyle = col.ink;
-      ctx.fill();
-      return busy || (scene === 1 && g < 1);
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      // 第 6、7 幕：更多队伍，上山的路
+      const more = clamp01(t - 5);
+      if (more > 0) {
+        camps.forEach((k, j) => {
+          const a = clamp01(more * 2.4 - j * 0.28);
+          if (a <= 0) return;
+          ctx.strokeStyle = col.ink2;
+          ctx.globalAlpha = 0.6 * a;
+          ctx.lineWidth = 1.1 * u();
+          line(k.ring, ease(a), true);
+          ctx.globalAlpha = 1;
+          [0, 18, 36, 54].forEach((q) => flag(k.ring[q], a));
+          k.dots.forEach((d, q) => (q % 3 === 0 ? check(d, a) : q % 3 === 1 ? diamond(d, a) : cross(d, a)));
+          person([k.c[0] + 0.01, k.c[1] + 0.012], 0.55 * a, 0.6);
+        });
+      }
+      const up = clamp01(t - 6);
+      if (up > 0) {
+        routes.forEach((r, j) => {
+          const a = ease(clamp01(up * 1.5 - j * 0.1));
+          if (a <= 0) return;
+          ctx.strokeStyle = col.accent;
+          ctx.globalAlpha = 0.9;
+          ctx.lineWidth = 1.5 * u();
+          ctx.setLineDash([2 * u(), 5 * u()]);
+          line(r, a);
+          ctx.setLineDash([]);
+          ctx.globalAlpha = 1;
+          const n = Math.round((r.length - 1) * a);
+          for (let q = 6; q <= n; q += 7) diamond(r[q]);
+          if (a >= 1) check([r[r.length - 1][0], r[r.length - 1][1]]);
+        });
+        if (up > 0.9) flag([PEAK.x, PEAK.z + 0.012], clamp01((up - 0.9) * 10));
+      }
+
+      // 第 1 幕：身后的脚印
+      ctx.strokeStyle = col.ink2;
+      ctx.globalAlpha = 0.75 * (1 - clamp01(t - 4.2));
+      ctx.lineWidth = 1.4 * u();
+      ctx.setLineDash([1.5 * u(), 5 * u()]);
+      line(
+        Array.from({ length: 12 }, (_, q) => [lerp(0.4, A[0], q / 11), lerp(0.87, A[1], q / 11) + Math.sin(q / 2) * 0.004] as XZ),
+        1,
+      );
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+
+      // 第 3、4 幕：范围、旗子、AI
+      const sc = clamp01(t - 2);
+      if (sc > 0) {
+        const dim = 1 - 0.45 * clamp01(t - 5);
+        ctx.strokeStyle = col.ink2;
+        ctx.globalAlpha = 0.8 * dim;
+        ctx.lineWidth = 1.3 * u();
+        line(scope0, ease(sc), true);
+        ctx.globalAlpha = 1;
+        const fl = clamp01(t - 3);
+        for (let q = 0; q < 9; q++) {
+          const a = clamp01(fl * 3 - q * 0.2);
+          if (a > 0) flag(scope0[q * 8], a * dim);
+        }
+        const out = clamp01(t - 3);
+        agents.forEach((g) => {
+          const k = ease(clamp01(out * 1.4 - g.d));
+          const p: XZ = [lerp(g.near[0], g.far[0], k), lerp(g.near[1], g.far[1], k)];
+          const a = clamp01(sc * 3 - g.d * 2) * dim;
+          const done = out * 1.4 - g.d > 1.05;
+          if (done && g.fate === 'dead') cross(p, a);
+          else if (done && g.fate === 'ok') check(p, a);
+          else diamond(p, a);
+        });
+      }
+      // 第 2 幕：一个 AI，一次一步
+      const one = clamp01(t - 1) * (1 - clamp01(t - 2));
+      if (one > 0) check([A[0] + 0.016, A[1] + 0.004], one);
+
+      // 第 5 幕：走通的那条路
+      const go = clamp01(t - 4);
+      if (go > 0) {
+        ctx.strokeStyle = col.accent;
+        ctx.lineWidth = 2 * u();
+        line(climb, ease(go));
+      }
+      const k = ease(go) * (climb.length - 1);
+      const a0 = climb[Math.floor(k)];
+      const a1 = climb[Math.min(climb.length - 1, Math.floor(k) + 1)];
+      person([lerp(a0[0], a1[0], k % 1), lerp(a0[1], a1[1], k % 1)]);
     }
 
-    function play() {
+    function tick(now: number) {
+      const k = dur ? clamp01((now - t0) / dur) : 1;
+      // 幕与幕之间匀速走，每一幕内部的缓动在 draw 里
+      t = lerp(from, to, k);
+      draw();
+      if (k < 1) raf = requestAnimationFrame(tick);
+    }
+
+    function goTo(i: number) {
       cancelAnimationFrame(raf);
-      if (!W) return;
-      if (reduce) {
-        draw(99);
-        return;
-      }
-      start = performance.now();
-      const tick = (now: number) => {
-        if (draw((now - start) / 1000)) raf = requestAnimationFrame(tick);
-      };
+      from = t;
+      to = i;
+      t0 = performance.now();
+      dur = reduce ? 0 : Math.min(2600, 1500 * Math.max(1, Math.abs(to - from)));
       raf = requestAnimationFrame(tick);
     }
 
-    host.addEventListener('step', (e) => {
-      const i = (e as CustomEvent<number>).detail;
-      if (i === scene) return;
-      scene = i;
-      play();
-    });
+    function layout() {
+      W = host.clientWidth;
+      H = host.clientHeight;
+      if (!W || !H) return;
+      narrow = W <= 900;
+      dpr = Math.min(devicePixelRatio || 1, 2);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      const cs = getComputedStyle(document.documentElement);
+      const v = (n: string) => cs.getPropertyValue(n).trim();
+      col = { ink: v('--ink'), ink2: v('--ink-2'), ink3: v('--ink-3'), accent: v('--accent'), bg: v('--bg') };
+      buildLand();
+      draw();
+    }
+
+    host.addEventListener('step', (e) => goTo((e as CustomEvent<number>).detail));
     new ResizeObserver(() => layout()).observe(host);
   }
 </script>
