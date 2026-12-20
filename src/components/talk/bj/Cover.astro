@@ -76,7 +76,7 @@ const titleLines = c.title.split('\n').map((l) => l.replace(/\*/g, ''));
     inset: 0;
     z-index: 1;
     pointer-events: none;
-    background: linear-gradient(90deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 82%, transparent) 30%, transparent 52%);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 96%, transparent) 0%, color-mix(in srgb, var(--bg) 82%, transparent) 32%, transparent 56%);
   }
 
   .inner {
@@ -378,6 +378,18 @@ const titleLines = c.title.split('\n').map((l) => l.replace(/\*/g, ''));
     const MZ = -1.35;
     const HILL: [number, number] = [1.12, 0.84]; // 山脚的小丘
     const P0: [number, number] = [0.5, 1.3]; // 人站的地方
+    // 大丘：中心 x、z，长短半径，高，朝向的 cos、sin
+    const DUNES = (
+      [
+        [-0.7, 1.3, 0.85, 0.42, 0.27, 0.3],
+        [1.85, 0.3, 0.75, 0.45, 0.3, -0.25],
+        [2.5, 2.25, 0.9, 0.4, 0.11, 0.2],
+        [-1.3, 0.1, 0.85, 0.5, 0.22, -0.4],
+        [0.15, 0.15, 0.6, 0.32, 0.13, 0.15],
+        [-0.2, 2.6, 0.9, 0.35, 0.12, -0.1],
+        [3.0, 1.0, 0.7, 0.5, 0.24, 0.5],
+      ] as number[][]
+    ).map((d) => [d[0], d[1], d[2], d[3], d[4], Math.cos(d[5]), Math.sin(d[5])]);
     const peak = (x: number, z: number, cx: number, cz: number, r: number, h: number, pw: number) => {
       const e = Math.max(0, 1 - Math.hypot(x - cx, z - cz) / r);
       return Math.pow(e, pw) * h;
@@ -395,17 +407,46 @@ const titleLines = c.title.split('\n').map((l) => l.replace(/\*/g, ''));
         peak(wx, wz, MX + 2.2, MZ - 0.5, 1.2, 0.36, 1.8);
       const env = Math.min(1, m * 2.4);
       let h = m * (0.6 + 0.62 * rg) + env * 0.05 * rg;
-      // 平地上的缓坡
-      h += 0.075 * fbm(x * 0.75 + 1.7, z * 0.75 + 8.2, 3) + 0.012 * fbm(x * 3.1, z * 3.1, 2);
+      // 平地上的缓坡，加几道大而柔的丘：人是站在山里的，不是站在白纸上
+      h += 0.1 * fbm(x * 0.75 + 1.7, z * 0.75 + 8.2, 3) + 0.012 * fbm(x * 3.1, z * 3.1, 2);
+      for (const d of DUNES) {
+        const dx = x - d[0];
+        const dz = z - d[1];
+        const u = dx * d[5] + dz * d[6];
+        const v = -dx * d[6] + dz * d[5];
+        h += d[4] * Math.exp(-((u * u) / (d[2] * d[2]) + (v * v) / (d[3] * d[3])));
+      }
       // 小丘和几个矮包
       const hd = Math.hypot(x - HILL[0], z - HILL[1]);
-      h += 0.185 * Math.exp(-Math.pow(hd / 0.25, 2)) + 0.03 * Math.exp(-Math.pow(hd / 0.5, 2));
+      h += 0.25 * Math.exp(-Math.pow(hd / 0.27, 2)) + 0.05 * Math.exp(-Math.pow(hd / 0.55, 2));
       h += 0.07 * Math.exp(-Math.pow(Math.hypot(x + 1.25, z - 0.25) / 0.4, 2));
       h += 0.06 * Math.exp(-Math.pow(Math.hypot(x - 2.3, z - 0.2) / 0.36, 2));
       return h;
     };
     const grid = new Float32Array(N * N);
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) grid[j * N + i] = rawHeight((i / (N - 1) - 0.5) * SIZE, (j / (N - 1) - 0.5) * SIZE);
+    // 凹处积墨：周围平均高度比这里高多少（两遍盒式模糊）
+    const hollow = new Float32Array(N * N);
+    {
+      const R = 14;
+      const tmp = new Float32Array(N * N);
+      for (let j = 0; j < N; j++) {
+        let acc = 0;
+        for (let i = -R; i <= R; i++) acc += grid[j * N + Math.max(0, Math.min(N - 1, i))];
+        for (let i = 0; i < N; i++) {
+          tmp[j * N + i] = acc / (2 * R + 1);
+          acc += grid[j * N + Math.min(N - 1, i + R + 1)] - grid[j * N + Math.max(0, i - R)];
+        }
+      }
+      for (let i = 0; i < N; i++) {
+        let acc = 0;
+        for (let j = -R; j <= R; j++) acc += tmp[Math.max(0, Math.min(N - 1, j)) * N + i];
+        for (let j = 0; j < N; j++) {
+          hollow[j * N + i] = Math.max(0, Math.min(1, (acc / (2 * R + 1) - grid[j * N + i]) * 14));
+          acc += tmp[Math.min(N - 1, j + R + 1) * N + i] - tmp[Math.max(0, j - R) * N + i];
+        }
+      }
+    }
     const hAt = (x: number, z: number) => {
       const fx = Math.max(0, Math.min(N - 1.001, (x / SIZE + 0.5) * (N - 1)));
       const fz = Math.max(0, Math.min(N - 1.001, (z / SIZE + 0.5) * (N - 1)));
@@ -475,6 +516,12 @@ const titleLines = c.title.split('\n').map((l) => l.replace(/\*/g, ''));
     const loopPt = (c: V2, r: number, ph: number, th: number): V2 => {
       const k = r * (1 + 0.12 * Math.sin(3 * th + ph) + 0.06 * Math.sin(5 * th + ph * 2.3));
       return [c[0] + Math.cos(th) * k, c[1] + Math.sin(th) * k * 0.86];
+    };
+    const inside = (p: V2, c: V2, r: number, ph: number, margin = 0.93) => {
+      const dx = p[0] - c[0];
+      const dz = (p[1] - c[1]) / 0.86;
+      const th = Math.atan2(dz, dx);
+      return Math.hypot(dx, dz) < r * (1 + 0.12 * Math.sin(3 * th + ph) + 0.06 * Math.sin(5 * th + ph * 2.3)) * margin;
     };
     // 主队：人身边的 14 个 AI。第一个是走通的那条，直上小丘顶
     const C4: V2 = [mix(P0[0], TOP[0], 0.56), mix(P0[1], TOP[1], 0.56)];
@@ -635,13 +682,13 @@ const titleLines = c.title.split('\n').map((l) => l.replace(/\*/g, ''));
     const revBuf = new Float32Array(8 * 4);
     if (gl) {
       const vs = `#version 300 es
-        in vec3 aPos; in vec3 aNor;
+        in vec3 aPos; in vec3 aNor; in float aAo;
         uniform mat4 uMVP;
-        out vec3 vP; out vec3 vN;
-        void main(){ vP = aPos; vN = aNor; gl_Position = uMVP * vec4(aPos, 1.0); }`;
+        out vec3 vP; out vec3 vN; out float vAo;
+        void main(){ vP = aPos; vN = aNor; vAo = aAo; gl_Position = uMVP * vec4(aPos, 1.0); }`;
       const fs = `#version 300 es
         precision highp float;
-        in vec3 vP; in vec3 vN;
+        in vec3 vP; in vec3 vN; in float vAo;
         uniform vec3 uPaper, uInk, uEye;
         uniform vec4 uRev[8];
         uniform vec2 uFog;
@@ -656,7 +703,11 @@ const titleLines = c.title.split('\n').map((l) => l.replace(/\*/g, ''));
           float slope = 1.0 - n.y;
           // 水墨：背光的陡坡浓，向光面和平地留白
           float sh = smoothstep(0.62, -0.25, nl);
-          float a = sh * smoothstep(0.002, 0.16, slope) * 0.58 + smoothstep(0.1, 0.75, slope) * 0.2;
+          // 缓坡单独算：只看坡面朝不朝光，背光的一面染一层柔墨，丘才立得起来
+          float away = smoothstep(0.0, 0.34, -dot(n.xz, normalize(L.xz)));
+          float a = sh * smoothstep(0.05, 0.3, slope) * 0.6 + away * 0.36 * (1.0 - smoothstep(0.18, 0.5, slope)) + smoothstep(0.1, 0.75, slope) * 0.2;
+          // 丘与丘之间的凹处积一层淡墨
+          a += vAo * 0.3 * (0.6 + 0.4 * away);
           // 笔触：顺着坡的方向拉长的噪声
           float br = vn(vec2(vP.x * 26.0 + vP.y * 34.0, vP.z * 26.0 - vP.y * 21.0)) * 0.6 + vn(vP.xz * 90.0) * 0.4;
           a *= 0.72 + 0.56 * br;
@@ -665,7 +716,7 @@ const titleLines = c.title.split('\n').map((l) => l.replace(/\*/g, ''));
           float dist = length(vP - uEye);
           float fog = smoothstep(uFog.x, uFog.y, dist);
           // 远处的山脚浸在雾里，山尖浮出来
-          float mist = (1.0 - smoothstep(0.02, 0.62, vP.y + 0.12 * vn(vP.xz * 1.7))) * smoothstep(1.6, 4.2, dist);
+          float mist = (1.0 - smoothstep(0.02, 0.62, vP.y + 0.12 * vn(vP.xz * 1.7))) * smoothstep(3.2, 6.4, dist);
           float edge = 1.0 - smoothstep(2.5, 3.6, length((vP.xz - vec2(0.9, -0.2)) * vec2(0.85, 1.0)));
           a *= (1.0 - fog) * (1.0 - 0.9 * mist) * edge;
           // 等高线：只在探索过的范围里显出来
@@ -698,6 +749,7 @@ const titleLines = c.title.split('\n').map((l) => l.replace(/\*/g, ''));
       gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
       gl.bindAttribLocation(prog, 0, 'aPos');
       gl.bindAttribLocation(prog, 1, 'aNor');
+      gl.bindAttribLocation(prog, 2, 'aAo');
       gl.linkProgram(prog);
       for (const k of ['uMVP', 'uPaper', 'uInk', 'uEye', 'uRev', 'uFog']) uni[k] = gl.getUniformLocation(prog, k);
       const pos = new Float32Array(N * N * 3);
@@ -741,6 +793,11 @@ const titleLines = c.title.split('\n').map((l) => l.replace(/\*/g, ''));
       gl.bufferData(gl.ARRAY_BUFFER, nor, gl.STATIC_DRAW);
       gl.enableVertexAttribArray(1);
       gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+      const b3 = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, b3);
+      gl.bufferData(gl.ARRAY_BUFFER, hollow, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(2);
+      gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 0, 0);
       const b2 = gl.createBuffer();
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b2);
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
@@ -908,6 +965,24 @@ const titleLines = c.title.split('\n').map((l) => l.replace(/\*/g, ''));
       ctx.setLineDash([]);
       ctx.globalAlpha = 1;
     }
+    // 主队的范围：E 是扩张进度 0–1。第 3 幕从人脚下长出一小圈，第 4 幕一路推到整片山脚
+    const expandAt = (t: number) => 0.4 * easeOut(seg(t, 2.15, 2.95)) + 0.6 * ease(seg(t, 3.02, 3.95));
+    const scopeAt = (E: number) => {
+      const k = ease(seg(E, 0.3, 1));
+      return { c: [mix(P0[0] + 0.05, C4[0], k), mix(P0[1] - 0.04, C4[1], k)] as V2, r: mix(0.02, R4, Math.pow(E, 0.9)) };
+    };
+    // 一圈从中心往外荡开的淡线：圈在长的时候跟在后面，停下来以后隔几秒荡一次
+    function ring(tm: Team, c: V2, r: number, a: number, color: string) {
+      if (a <= 0.01 || r <= 0.01) return;
+      const pts: Curve = [];
+      for (let i = 0; i <= 72; i++) pts.push(loopPt(c, r, tm.ph, (i / 72) * Math.PI * 2));
+      ctx.globalAlpha = a;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.1 * K;
+      ctx.setLineDash([]);
+      ground(pts, 0, 1, 0.003);
+      ctx.globalAlpha = 1;
+    }
     function scopeLoop(tm: Team, c: V2, r: number, drawn: number, a: number) {
       if (a <= 0.01 || r <= 0.01) return;
       const pts: Curve = [];
@@ -923,8 +998,8 @@ const titleLines = c.title.split('\n').map((l) => l.replace(/\*/g, ''));
     function drawTeam(tm: Team, c: V2, r: number, g: number, time: number, skipFirst: boolean) {
       tm.agents.forEach((ag, i) => {
         if (skipFirst && i === 0) return;
-        const u = easeOut(seg(g, ag.d1 * 0.5, ag.d1 * 0.5 + 0.62 * ag.sp + 0.12));
-        const arrived = seg(g, ag.d1 * 0.5 + 0.62 * ag.sp + 0.08, ag.d1 * 0.5 + 0.62 * ag.sp + 0.24);
+        const u = ease(seg(g, ag.d1 * 0.25, 0.55 + ag.d1 * 0.25 + 0.3 * ag.sp));
+        const arrived = seg(u, 0.95, 1);
         dotted(ag.path, 0, u, col.accent, 0.62 * (ag.ok ? 1 : 1 - arrived * 0.45), 1.5);
         const end = along(ag.path, 1);
         if (arrived > 0) drawMark(ag.ok ? [end[0] + 0.02, end[1] - 0.012] : end, ag.ok, arrived);
@@ -938,7 +1013,8 @@ const titleLines = c.title.split('\n').map((l) => l.replace(/\*/g, ''));
     function drawOverlay(t: number, time: number) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
-      K = clamp(H / 1000, 0.62, 1.5);
+      // 记号比照后排观众放大：1080 高的投影上 AI 的方块约 14px
+      K = clamp(H / 1000, 0.62, 1.5) * 1.3;
 
       // —— 人走来的虚线，和人现在在哪 ——
       const uIn = mix(0.86, 1, ease(seg(t, 0.1, 0.95)));
@@ -954,23 +1030,50 @@ const titleLines = c.title.split('\n').map((l) => l.replace(/\*/g, ''));
       drawMark([P0[0] + 0.18, P0[1] - 0.1], true, seg(t, 1.72, 1.92) * (1 - seg(t, 2.05, 2.35)));
       drawAgent(along(one, oneGo), oneA, Math.sin(time * 2.2));
 
-      // —— 第 3–4 幕：一队 AI 散开，范围从身边长到整片山脚 ——
-      const grow = ease(seg(t, 3.0, 3.9));
-      const c: V2 = [mix(P0[0] + 0.06, C4[0], grow), mix(P0[1] - 0.05, C4[1], grow)];
-      const r = mix(0.3, R4, grow) * easeOut(seg(t, 2.25, 2.9));
+      // —— 第 3–4 幕：范围一圈圈往外长，AI 顶着边往外走 ——
+      const E = expandAt(t);
+      const { c, r } = scopeAt(E);
       const fade56 = 1 - seg(t, 6.05, 6.5) * 0.35;
-      scopeLoop(main, c, r, ease(seg(t, 2.3, 2.95)), fade56);
-      // 先围在人身边（走到各自路线的两成），再放出去
-      const huddle = seg(t, 2.1, 2.85);
-      const run = seg(t, 3.0, 3.95);
+      if (E > 0) {
+        // 长的时候拖三道余波
+        for (let k = 1; k <= 3; k++) {
+          const Ek = expandAt(t - 0.11 * k);
+          const sk = scopeAt(Ek);
+          ring(main, sk.c, sk.r, clamp((E - Ek) * 9) * (0.42 - 0.1 * k), col.ink2);
+        }
+        // 停下来以后，每隔几秒从人脚下荡一圈到边上
+        if (!reduce && t < 6.2) {
+          const still = 1 - clamp((E - expandAt(t - 0.2)) * 20);
+          for (let k = 0; k < 2; k++) {
+            const f = (time * 0.22 + k * 0.5) % 1;
+            ring(main, [mix(me[0], c[0], f), mix(me[1], c[1], f)], r * f, still * Math.sin(Math.PI * f) * 0.26 * fade56, col.accent);
+          }
+        }
+        scopeLoop(main, c, r * (reduce ? 1 : 1 + 0.004 * Math.sin(time * 1.3)), 1, seg(E, 0, 0.08) * fade56);
+      }
       main.agents.forEach((ag, i) => {
-        const born = seg(huddle, ag.d0 * 0.7, ag.d0 * 0.7 + 0.3);
+        const born = seg(t, 2.12 + ag.d0 * 0.3, 2.3 + ag.d0 * 0.3);
         if (born <= 0) return;
         const isWin = i === 0;
-        const reach = isWin ? 1 : 1;
-        const uRun = easeOut(seg(run, ag.d1, ag.d1 + 0.62 * ag.sp));
-        const u = mix(0.1 + 0.08 * ag.d1, reach, uRun) * easeOut(born);
-        const arrived = seg(run, ag.d1 + 0.62 * ag.sp - 0.04, ag.d1 + 0.62 * ag.sp + 0.12);
+        // 想走到哪：跟着扩张进度；实际走到哪：不能越过范围的边
+        let u = Math.pow(seg(E, 0.02 + ag.d1 * 0.15, 0.3 + ag.d1 * 0.15 + 0.6 * ag.sp), 0.85);
+        // 每个 AI 离边的远近不一样，免得在边上排成一串
+        const mg = isWin ? 0.95 : mix(0.6 + 0.33 * ag.d0, 0.97, seg(E, 0.7, 0.98));
+        if (!inside(along(ag.path, u), c, r, main.ph, mg)) {
+          let lo = 0;
+          let hi = u;
+          for (let k = 0; k < 9; k++) {
+            const m = (lo + hi) / 2;
+            if (inside(along(ag.path, m), c, r, main.ph, mg)) lo = m;
+            else hi = m;
+          }
+          u = lo;
+        }
+        const arrived = seg(u, 0.965, 1);
+        // 干活的时候原地轻轻晃
+        const wob = reduce ? 0 : 0.008 * (1 - arrived * 0.5);
+        const here = along(ag.path, u);
+        const at: V2 = [here[0] + Math.cos(time * 1.7 + i * 2.4) * wob, here[1] + Math.sin(time * 1.3 + i * 1.1) * wob];
         if (isWin) {
           // 走通的那条：到了第 5 幕描成实线，人沿着它上去
           const solid = ease(seg(t, 4.02, 4.55));
@@ -982,22 +1085,41 @@ const titleLines = c.title.split('\n').map((l) => l.replace(/\*/g, ''));
             ground(ag.path, 0, solid, 0.005);
           }
           drawFlag(TOP, arrived * (1 - seg(t, 4.75, 4.95)), true);
-          drawAgent(along(ag.path, u), 1 - seg(t, 4.05, 4.3), Math.sin(time * 2.2));
+          drawAgent(at, born * (1 - seg(t, 4.05, 4.3)), Math.sin(time * 2.2));
           return;
         }
         dotted(ag.path, 0, u, col.accent, 0.6 * (ag.ok ? 1 : 1 - arrived * 0.5) * fade56, 1.5);
         const end = along(ag.path, 1);
         if (arrived > 0) drawMark(ag.ok ? [end[0] + 0.022, end[1] - 0.014] : end, ag.ok, arrived * fade56);
-        drawAgent(along(ag.path, u), (ag.ok ? 1 : 1 - arrived) * fade56, Math.sin(time * 2.2 + i * 1.7));
+        // 做成的路上还有消息来回跑
+        if (ag.ok && arrived >= 1 && !reduce && t < 6.3) {
+          const f = (time * 0.16 + i * 0.37) % 1;
+          const q = spot(along(ag.path, f), 0.008);
+          if (q) {
+            ctx.globalAlpha = Math.sin(Math.PI * f) * 0.75 * fade56;
+            ctx.fillStyle = col.accent;
+            ctx.beginPath();
+            ctx.arc(q[0], q[1], 2.1 * K, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+          }
+        }
+        drawAgent(at, born * (ag.ok ? 1 : 1 - arrived) * fade56, Math.sin(time * 2.2 + i * 1.7));
       });
-      main.flags.forEach((th, i) => drawFlag(loopPt(c, r, main.ph, th), seg(t, 3.25 + i * 0.05, 3.5 + i * 0.05) * fade56));
+      main.flags.forEach((th, i) => drawFlag(loopPt(c, r, main.ph, th), seg(E, 0.45 + i * 0.03, 0.6 + i * 0.03) * fade56));
 
       // —— 第 6 幕：更多队伍 ——
       teams.forEach((tm) => {
         const g = seg(t, 5.12 + tm.delay, 5.95 + tm.delay * 0.5);
         if (g <= 0) return;
-        scopeLoop(tm, tm.c, tm.r * easeOut(seg(g, 0, 0.45)), 1, seg(g, 0, 0.2));
-        drawTeam(tm, tm.c, tm.r * easeOut(seg(g, 0, 0.45)), g, time, false);
+        const rr = tm.r * ease(seg(g, 0, 0.8));
+        for (let k = 1; k <= 2; k++) ring(tm, tm.c, tm.r * ease(seg(g - 0.07 * k, 0, 0.8)), clamp((rr - tm.r * ease(seg(g - 0.07 * k, 0, 0.8))) * 14) * 0.3, col.ink2);
+        if (!reduce && g >= 1 && t < 6.2) {
+          const f = (time * 0.2 + tm.ph) % 1;
+          ring(tm, tm.c, rr * f, Math.sin(Math.PI * f) * 0.22, col.accent);
+        }
+        scopeLoop(tm, tm.c, rr, 1, seg(g, 0, 0.15));
+        drawTeam(tm, tm.c, rr, g, time, false);
       });
 
       // —— 第 7 幕：一条条路上山 ——
@@ -1020,12 +1142,13 @@ const titleLines = c.title.split('\n').map((l) => l.replace(/\*/g, ''));
 
     function setReveal(t: number) {
       revBuf.fill(0);
-      const grow = ease(seg(t, 3.0, 3.9));
       const put = (i: number, x: number, z: number, r: number, a: number) => revBuf.set([x, z, r, a], i * 4);
-      put(0, mix(P0[0] + 0.06, C4[0], grow), mix(P0[1] - 0.05, C4[1], grow), mix(0.3, R4, grow) * easeOut(seg(t, 2.25, 2.9)) * 1.04, seg(t, 2.3, 2.9));
+      const E = expandAt(t);
+      const sc = scopeAt(E);
+      put(0, sc.c[0], sc.c[1], sc.r * 1.04, seg(E, 0, 0.15));
       teams.forEach((tm, k) => {
         const g = seg(t, 5.12 + tm.delay, 5.95 + tm.delay * 0.5);
-        put(k + 1, tm.c[0], tm.c[1], tm.r * easeOut(seg(g, 0, 0.45)) * 1.05, seg(g, 0, 0.3));
+        put(k + 1, tm.c[0], tm.c[1], tm.r * ease(seg(g, 0, 0.8)) * 1.05, seg(g, 0, 0.2));
       });
       // 最后一幕整座山都被探明
       const m = ease(seg(t, 6.15, 6.95));
