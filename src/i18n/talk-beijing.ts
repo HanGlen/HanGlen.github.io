@@ -28,8 +28,12 @@ export interface Versus {
   /** 不用对照表的案例：一句题目 + 一句引语 */
   ask?: string;
   quote?: { text: string; by: string };
-  /** 自己画的示意图：chart 榜单卡片，lattice 方格摆点，hb 按真实比例画的横条（可以有负数） */
-  art?: 'chart' | 'lattice' | 'hb';
+  /**
+   * 自己画的示意图：chart 榜单卡片，lattice 方格摆点，hb 按真实比例画的横条（可以有负数），
+   * clips 几百段里挑 15 段，poem 古诗竖排，crowd 每个点一个人，sky 满天的飞机。
+   * 云端下不到剧照时用这些（2026-12-20），画的都是出处里的真数字，图下标「示意」。
+   */
+  art?: 'chart' | 'lattice' | 'hb' | 'clips' | 'poem' | 'crowd' | 'sky';
   hb?: { cap: string; rows: { k: string; v: number; t: string; on?: boolean }[] };
   /** 一句大白话，讲给老师听（只进讲者备注，不上屏） */
   plain: string;
@@ -134,6 +138,10 @@ export const talkBj = {
     moreK: '细讲',
     chart: { song: '《How Was I Supposed to Know?》', name: 'Billboard 成人 R&B 电台榜', rank: '30', rankK: '第', rankU: '名', date: '2025 年 11 月 1 日那一期', note: '第一首上这个榜的 AI 歌' },
     lattice: { cap: '示意：点排成方格。埃尔德什猜这就差不多最好了，AI 找到了更好的摆法', from: '1946', to: '2026' },
+    clips: { n: 360, pick: 15, made: 'AI 生成了三四百段', kept: '挑出 15 段，剪成 30 秒', scenes: ['新娘开高尔夫球车逃警察', '农民泡在一池子鸡蛋里', '外星人喝啤酒'], cap: '示意：每一格是一段 AI 生成的视频' },
+    poem: { lines: ['鹅，鹅，鹅，', '曲项向天歌。', '白毛浮绿水，', '红掌拨清波。'], by: '骆宾王《咏鹅》', seal: 'CCTV-1', cap: '这一集讲的诗。央视把 26 首课本古诗做成了动画' },
+    crowd: { all: 2000, few: 100, allK: '传统做法：2,000 人', fewK: '《后西游记》：100 多人', cap: '每个点是一个人（总导演的说法）' },
+    sky: { url: 'fly.pieter.com', big: '2.6 万', bigK: '人同时在天上飞', cap: '示意：旁边的每一架飞机都是真人在开，不是游戏截图' },
     items: [
       {
         id: 'ad',
@@ -151,6 +159,7 @@ export const talkBj = {
           { k: '人', v: '1 个人' },
           { k: '时间', v: '2 天' },
         ],
+        art: 'clips',
         more: [
           '30 秒里没有一个真演员：新娘开高尔夫球车逃警察、农民泡在一池子鸡蛋里、外星人喝啤酒',
           '一个人用谷歌的视频 AI「Veo 3」生成了三四百段，挑出 15 段剪成片',
@@ -169,6 +178,7 @@ export const talkBj = {
         was: '纯手工',
         before: [{ k: '速度', v: '一个月 1 集' }],
         after: [{ k: '速度', v: '一个月 3 集' }],
+        art: 'poem',
         more: [
           '中国第一部 AI 生成的动画片，26 集，每集约 7 分钟，讲的都是语文课本里的古诗',
           '《咏鹅》那一集：白鹅伸长脖子朝天叫，就是「鹅鹅鹅，曲项向天歌」',
@@ -193,6 +203,7 @@ export const talkBj = {
           { k: '钱', v: '不到传统的 1/10' },
           { k: '时间', v: '立项到开播 3 个月' },
         ],
+        art: 'crowd',
         more: [
           '30 集、每集 40 分钟，画面全部由 AI 生成',
           '总导演李东珅的原话：我们用 100 人，做了传统意义上 2,000 人的活',
@@ -242,6 +253,7 @@ export const talkBj = {
           { k: '时间', v: '约 3 小时' },
           { k: '人', v: '1 个人，边聊边做' },
         ],
+        art: 'sky',
         more: [
           '打开网页就能开飞机，旁边的飞机全是真人在开',
           '作者说自己以前从没做过游戏，是一边跟 AI 聊天一边做出来的',

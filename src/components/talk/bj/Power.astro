@@ -12,6 +12,20 @@ const L = p.items;
 const rows = (l: (typeof L)[number]) => l.before.map((r) => ({ k: r.k, b: r.v, a: l.after.find((x) => x.k === r.k)?.v }));
 /** 只有「现在」、没有对照数的项：不进表，放表下面一行 */
 const extras = (l: (typeof L)[number]) => l.after.filter((r) => !l.before.some((x) => x.k === r.k));
+
+/** 自己画的示意图用的固定「随机」位置：每次构建都一样 */
+const rnd = (i: number) => {
+  const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
+  return x - Math.floor(x);
+};
+/** clips：24 × 15 = 360 格，挑出的 15 格散在里面 */
+const CC = 24;
+const picked = new Set(Array.from({ length: p.clips.pick }, (_, i) => Math.floor((i + rnd(i + 3) * 0.8) * (p.clips.n / p.clips.pick))));
+/** crowd：50 列 × 40 行 = 2,000 个点，前 100 个标红 */
+const KC = 50;
+/** sky：满天的小飞机，位置固定 */
+const planes = Array.from({ length: 46 }, (_, i) => ({ x: 14 + rnd(i) * 370, y: 18 + rnd(i + 99) * 150, s: 0.55 + rnd(i + 7) * 0.7, o: 0.35 + rnd(i + 51) * 0.5 }));
+const PLANE = 'M0 0 L14 -1.6 Q17 0 14 1.6 Z M5 0 L1 -7 L4 -7 L10 0 L4 7 L1 7 Z M-1 0 L-3 -3.5 L-1 -3.5 L2 0 L-1 3.5 L-3 3.5 Z';
 ---
 
 <section class="slide t-slide bjpow" data-slide data-notes={p.notes + ' ' + L.map((l) => `【${l.tab}】${l.plain} ${l.notes}`).join(' ')} aria-labelledby="bjpow-title">
@@ -87,6 +101,81 @@ const extras = (l: (typeof L)[number]) => l.after.filter((r) => !l.before.some((
                 {Array.from({ length: 6 }, (_, r) => Array.from({ length: 8 }, (_, c) => <circle cx={32 + c * 48} cy={30 + r * 48} r="6" />))}
               </svg>
               <figcaption>{p.lattice.cap}</figcaption>
+            </figure>
+          )}
+          {l.art === 'clips' && (
+            <figure class="shot art clips">
+              <p class="ak">{p.clips.made}</p>
+              <svg viewBox={`0 0 ${CC * 17} ${(p.clips.n / CC) * 12}`} role="img" aria-label={p.clips.cap}>
+                {Array.from({ length: p.clips.n }, (_, i) => (
+                  <rect class={picked.has(i) ? 'on' : ''} x={(i % CC) * 17} y={Math.floor(i / CC) * 12} width="14" height="9" rx="1.5" style={picked.has(i) ? `--d:${0.5 + [...picked].indexOf(i) * 0.06}s` : ''} />
+                ))}
+              </svg>
+              <p class="ak on">{p.clips.kept}</p>
+              <div class="strip" aria-hidden="true">
+                {Array.from({ length: p.clips.pick }, (_, i) => <i style={`--d:${1.4 + i * 0.05}s`} />)}
+              </div>
+              <ul class="scenes">
+                {p.clips.scenes.map((t) => <li>{t}</li>)}
+              </ul>
+              <figcaption>{p.clips.cap}</figcaption>
+            </figure>
+          )}
+          {l.art === 'poem' && (
+            <figure class="shot art poem">
+              <div class="paper">
+                <svg class="ripple" viewBox="0 0 400 120" aria-hidden="true" preserveAspectRatio="none">
+                  {[0, 1, 2, 3, 4].map((k) => (
+                    <path d={`M${-20 + k * 14} ${30 + k * 18} Q ${100 + k * 6} ${18 + k * 18} 200 ${30 + k * 18} T ${420 - k * 10} ${30 + k * 18}`} />
+                  ))}
+                </svg>
+                <p class="pv serif" lang="zh">
+                  {p.poem.lines.map((t) => (
+                    <span>{t}</span>
+                  ))}
+                </p>
+                <p class="by">{p.poem.by}</p>
+                <span class="seal serif" aria-hidden="true">{p.poem.seal}</span>
+              </div>
+              <figcaption>{p.poem.cap}</figcaption>
+            </figure>
+          )}
+          {l.art === 'crowd' && (
+            <figure class="shot art crowd">
+              <p class="ak on">{p.crowd.fewK}</p>
+              <svg viewBox={`0 0 ${KC * 8} ${(p.crowd.all / KC) * 8}`} role="img" aria-label={`${p.crowd.allK}；${p.crowd.fewK}`}>
+                {Array.from({ length: p.crowd.all }, (_, i) => (
+                  <circle class={i < p.crowd.few ? 'on' : ''} cx={(i % KC) * 8 + 4} cy={Math.floor(i / KC) * 8 + 4} r="2.6" />
+                ))}
+              </svg>
+              <p class="ak">{p.crowd.allK}</p>
+              <figcaption>{p.crowd.cap}</figcaption>
+            </figure>
+          )}
+          {l.art === 'sky' && (
+            <figure class="shot art sky">
+              <div class="win">
+                <p class="bar" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                  <span>{p.sky.url}</span>
+                </p>
+                <svg viewBox="0 0 400 200" role="img" aria-label={p.sky.cap}>
+                  <rect class="air" width="400" height="200" />
+                  <path class="hill" d="M0 170 Q 60 150 120 165 T 250 158 T 400 166 L400 200 L0 200 Z" />
+                  <path class="hill2" d="M0 182 Q 90 168 170 180 T 330 176 T 400 182 L400 200 L0 200 Z" />
+                  {planes.map((q) => (
+                    <path class="pl" d={PLANE} transform={`translate(${q.x.toFixed(1)} ${q.y.toFixed(1)}) scale(${q.s.toFixed(2)})`} style={`opacity:${q.o.toFixed(2)}`} />
+                  ))}
+                  <path class="pl me" d={PLANE} transform="translate(180 96) scale(2.4)" />
+                </svg>
+                <p class="stat">
+                  <b class="serif">{p.sky.big}</b>
+                  <span>{p.sky.bigK}</span>
+                </p>
+              </div>
+              <figcaption>{p.sky.cap}</figcaption>
             </figure>
           )}
           <div class="tell">
@@ -624,6 +713,247 @@ const extras = (l: (typeof L)[number]) => l.after.filter((r) => !l.before.some((
 
   @media (prefers-reduced-motion: reduce) {
     .track i {
+      animation: none;
+    }
+  }
+
+  /* —— 自己画的示意图：clips / poem / crowd / sky —— */
+  .ak {
+    margin: 0;
+    font-size: clamp(15px, 1.3vw, 24px);
+    color: var(--ink-3);
+  }
+
+  .ak.on {
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+
+  .clips svg,
+  .crowd svg {
+    width: min(100%, 620px);
+    height: auto;
+    max-height: none;
+  }
+
+  .clips rect {
+    fill: var(--line-2);
+  }
+
+  .clips rect.on {
+    fill: var(--accent);
+    animation: lit 0.5s var(--ease) var(--d, 0s) both;
+  }
+
+  .strip {
+    display: flex;
+    gap: 3px;
+    width: min(100%, 620px);
+  }
+
+  .strip i {
+    flex: 1;
+    height: clamp(18px, 3vh, 34px);
+    border-radius: 3px;
+    background: var(--accent);
+    animation: lit 0.4s var(--ease) var(--d, 0s) both;
+  }
+
+  .scenes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .scenes li {
+    padding: 4px 12px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--line-2);
+    font-size: clamp(13px, 1.05vw, 19px);
+    color: var(--ink-2);
+  }
+
+  @keyframes lit {
+    from {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+  }
+
+  .poem .paper {
+    position: relative;
+    align-self: flex-start;
+    width: min(100%, 560px);
+    aspect-ratio: 5 / 4;
+    max-height: 100%;
+    overflow: hidden;
+    border-radius: var(--r);
+    border: 1px solid var(--line);
+    background: var(--card);
+    box-shadow: var(--shadow);
+  }
+
+  .pv {
+    position: absolute;
+    inset: 9% 12% 26% auto;
+    margin: 0;
+    writing-mode: vertical-rl;
+    font-size: clamp(26px, 3vw, 58px);
+    font-weight: 600;
+    line-height: 1.7;
+    letter-spacing: 0.12em;
+    color: var(--ink);
+  }
+
+  .pv span {
+    display: block;
+  }
+
+  .by {
+    position: absolute;
+    left: 9%;
+    top: 10%;
+    margin: 0;
+    writing-mode: vertical-rl;
+    font-size: clamp(13px, 1.1vw, 20px);
+    letter-spacing: 0.2em;
+    color: var(--ink-3);
+  }
+
+  .seal {
+    position: absolute;
+    left: 9%;
+    bottom: 32%;
+    padding: 4px 6px;
+    border: 2px solid var(--accent);
+    border-radius: 4px;
+    font-size: clamp(11px, 0.9vw, 16px);
+    font-weight: 600;
+    color: var(--accent);
+    transform: rotate(-6deg);
+  }
+
+  .ripple {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 28%;
+  }
+
+  .ripple path {
+    fill: none;
+    stroke: var(--cat-blue);
+    stroke-width: 1.4;
+    opacity: 0.35;
+  }
+
+  .crowd circle {
+    fill: var(--line-2);
+  }
+
+  .crowd circle.on {
+    fill: var(--accent);
+  }
+
+  .sky .win {
+    position: relative;
+    align-self: flex-start;
+    width: min(100%, 640px);
+    overflow: hidden;
+    border-radius: var(--r);
+    border: 1px solid var(--line);
+    background: var(--card);
+    box-shadow: var(--shadow);
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .bar i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--line-2);
+  }
+
+  .bar span {
+    margin-left: 10px;
+    padding: 2px 14px;
+    border-radius: var(--r-pill);
+    background: var(--bg-2);
+    font-family: var(--mono);
+    font-size: clamp(12px, 0.95vw, 17px);
+    color: var(--ink-2);
+  }
+
+  .sky svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: none;
+  }
+
+  .sky .air {
+    fill: var(--blue-soft);
+    opacity: 0.45;
+  }
+
+  .sky .hill {
+    fill: var(--ok-soft);
+  }
+
+  .sky .hill2 {
+    fill: var(--ok);
+    opacity: 0.35;
+  }
+
+  .sky .pl {
+    fill: var(--ink-2);
+  }
+
+  .sky .pl.me {
+    fill: var(--accent);
+  }
+
+  .stat {
+    position: absolute;
+    right: 18px;
+    bottom: 14px;
+    margin: 0;
+    padding: 8px 14px;
+    border-radius: var(--r-sm);
+    background: var(--card);
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .stat b {
+    font-size: clamp(26px, 2.6vw, 48px);
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .stat span {
+    font-size: clamp(13px, 1.05vw, 19px);
+    color: var(--ink-2);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .clips rect.on,
+    .strip i {
       animation: none;
     }
   }
