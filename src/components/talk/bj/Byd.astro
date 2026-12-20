@@ -1,12 +1,11 @@
 ---
 /**
- * 北京分享 04 我在比亚迪：分步页三步。
- * 用得最多（40 多个点 + 10:1 的两根条）→ 写成说明书（一个人一双手 → 一个人带一组 AI）→ 一个具体需求（色差系统）。
+ * 北京分享 04 大厂里 AI 已经是日常：分步页四步。
+ * 大厂日常（三件事，AI 先干、人把关）→ 我用得最多（40 多个点 + 10:1 的两根条）→ 写成说明书（一个人一双手 → 一个人带一组 AI）→ 我负责的系统。
  */
 import { talkBj } from '../../../i18n/talk-beijing';
 
 const b = talkBj.byd;
-const [most, manual, cas] = b.steps;
 /** 部门 40 多人：画 42 个点，一个是我 */
 const people = Array.from({ length: 42 }, (_, i) => i);
 ---
@@ -35,8 +34,21 @@ const people = Array.from({ length: 42 }, (_, i) => i);
     <div class="main">
       <div class="stage">
         <div class="frame" data-pane="0">
+          <ul class="scene">
+            {
+              b.scene.map((r, k) => (
+                <li class="fin" style={`--d:${k * 2}`}>
+                  <b class="serif">{r.k}</b>
+                  <span>{r.v}</span>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+
+        <div class="frame" data-pane="1" hidden>
           <div class="most">
-            <p class="times serif fin" style="--d:0">{most.big}</p>
+            <p class="times serif fin" style="--d:0">{b.big.v}</p>
             <div class="rows">
               <p class="row me fin" style="--d:2"><b>{b.meK}</b><span class="track"><i style="--w:100%" /></span></p>
               <p class="row fin" style="--d:3"><b>{b.otherK}</b><span class="track"><i style="--w:10%" /></span></p>
@@ -47,12 +59,12 @@ const people = Array.from({ length: 42 }, (_, i) => i);
           </div>
         </div>
 
-        <div class="frame" data-pane="1" hidden>
+        <div class="frame" data-pane="2" hidden>
           <div class="flow">
             <div class="side-was fin" style="--d:0">
               <p class="tag">{b.beforeK}</p>
               <span class="dot" aria-hidden="true" />
-              <p class="cap serif">{manual.before}</p>
+              <p class="cap serif">{b.was}</p>
             </div>
             <span class="arrow fin" style="--d:2" aria-hidden="true">→</span>
             <div class="side-now fin" style="--d:3">
@@ -60,30 +72,25 @@ const people = Array.from({ length: 42 }, (_, i) => i);
               <div class="fan">
                 <span class="dot" aria-hidden="true" />
                 <ul>
-                  {manual.jobs!.map((j, k) => <li class="fin" style={`--d:${4 + k}`}>{j}</li>)}
+                  {b.jobs.map((j, k) => <li class="fin" style={`--d:${4 + k}`}>{j}</li>)}
                 </ul>
               </div>
-              <p class="cap serif">{manual.after}</p>
+              <p class="cap serif">{b.now}</p>
             </div>
           </div>
         </div>
 
-        <div class="frame" data-pane="2" hidden>
+        <div class="frame" data-pane="3" hidden>
           <ul class="facts">
             {
-              cas.facts!.map((f, k) => (
-                <li class="fin" style={`--d:${k}`}>
+              b.facts.map((f, k) => (
+                <li class="fin" style={`--d:${k * 2}`}>
                   <b class="serif">{f.v}</b>
                   <span>{f.k}</span>
                 </li>
               ))
             }
           </ul>
-          <div class="speed fin" style="--d:3">
-            <p class="sk">{cas.bar!.k}</p>
-            <p class="row"><b>{b.beforeK}</b><span class="track"><i style="--w:100%" /></span><em>{cas.bar!.bl}</em></p>
-            <p class="row me"><b>{b.nowK}</b><span class="track"><i style={`--w:${(cas.bar!.after / cas.bar!.before) * 100}%`} /></span><em>{cas.bar!.al}</em></p>
-          </div>
         </div>
       </div>
 
@@ -102,6 +109,39 @@ const people = Array.from({ length: 42 }, (_, i) => i);
 </section>
 
 <style>
+  .scene {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(10px, 1.8vh, 20px);
+  }
+
+  .scene li {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    align-items: baseline;
+    gap: clamp(14px, 2vw, 40px);
+    padding: clamp(16px, 2.6vh, 32px) clamp(18px, 2.2vw, 40px);
+    border-radius: var(--r);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--accent);
+    background: var(--card);
+    box-shadow: var(--shadow);
+  }
+
+  .scene b {
+    font-size: clamp(24px, 2.4vw, 44px);
+    font-weight: 600;
+    color: var(--accent-ink);
+  }
+
+  .scene span {
+    font-size: clamp(20px, 2vw, 36px);
+    color: var(--ink);
+  }
+
   .most {
     display: grid;
     grid-template-columns: auto 1fr;
@@ -206,7 +246,7 @@ const people = Array.from({ length: 42 }, (_, i) => i);
     padding: clamp(18px, 2.2vw, 40px);
     border-radius: var(--r);
     border: 1px solid var(--line);
-    min-height: min(40vh, 400px);
+    min-height: min(50vh, 520px);
   }
 
   .side-was {
@@ -264,13 +304,13 @@ const people = Array.from({ length: 42 }, (_, i) => i);
     border: 1.5px solid var(--accent);
     color: var(--accent-ink);
     background: var(--accent-soft);
-    font-size: clamp(15px, 1.3vw, 23px);
+    font-size: clamp(17px, 1.6vw, 30px);
     font-weight: 600;
   }
 
   .cap {
     margin: auto 0 0;
-    font-size: clamp(22px, 2.2vw, 40px);
+    font-size: clamp(24px, 2.6vw, 48px);
     font-weight: 600;
     line-height: 1.2;
   }
@@ -297,8 +337,11 @@ const people = Array.from({ length: 42 }, (_, i) => i);
   .facts li {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    justify-content: center;
+    gap: 14px;
+    min-height: min(44vh, 460px);
     padding: clamp(18px, 2.2vw, 40px);
+    border-top: 4px solid var(--accent) !important;
     border-radius: var(--r);
     border: 1px solid var(--line);
     background: var(--card);
@@ -306,14 +349,14 @@ const people = Array.from({ length: 42 }, (_, i) => i);
   }
 
   .facts b {
-    font-size: clamp(40px, 4.8vw, 92px);
+    font-size: clamp(44px, 5.6vw, 108px);
     font-weight: 600;
     line-height: 1;
     color: var(--accent);
   }
 
   .facts span {
-    font-size: clamp(16px, 1.4vw, 24px);
+    font-size: clamp(18px, 1.7vw, 30px);
     color: var(--ink-2);
   }
 
