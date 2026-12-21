@@ -3,7 +3,6 @@ import Base from '../../layouts/Base.astro';
 import CaseHeader from '../CaseHeader.astro';
 import Toc from '../Toc.astro';
 import Section from '../Section.astro';
-import SysMap from '../SysMap.astro';
 import NextWork from '../NextWork.astro';
 import type { Content } from '../../i18n/zh';
 
@@ -45,10 +44,6 @@ const link = (h: string) => (h.startsWith('/') ? `${base}${h}` : h);
   </Section>
 
   <Section no="02" title={c.bydTitle} lead={c.bydLead} id="byd">
-    <div class="reveal">
-      <SysMap nodes={c.bydMap.nodes as any} edges={c.bydMap.edges} hint={c.bydMapHint} id="byd-map" label={c.bydTitle} start="color" />
-    </div>
-
     <h3 class="sub serif reveal">{c.bydWorkTitle}</h3>
     <div class="works">
       {
@@ -90,7 +85,6 @@ const link = (h: string) => (h.startsWith('/') ? `${base}${h}` : h);
         ))
       }
     </div>
-    <ul class="chips stack reveal">{c.bydStack.map((x) => <li class="chip">{x}</li>)}</ul>
   </Section>
 
   <Section no="03" title={c.huaweiTitle} lead={c.huaweiLead} id="huawei">

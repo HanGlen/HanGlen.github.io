@@ -1,0 +1,536 @@
+---
+/**
+ * 北京分享 05 我就像老板：人在中间只提需求，AI 自己搭团队。
+ * 分步页，← → 一层层长出来：我 → 一个需求一个总管 → 总管招五种角色 → 角色再裂变。
+ * 图是示意（不是真实数量），坐标在构建时算好，每次都一样；指一个需求就亮它那一支，读数写在图下。
+ * 角色名照 Home 仓库 docs/agent-roles.md（车主 2026-12-17 定的五个角色），需求名照 05 两周做出来的东西。
+ */
+import { talkBj } from '../../../i18n/talk-beijing';
+
+const t = talkBj.team;
+const W = 1200;
+const H = 760;
+const CX = W / 2;
+const CY = H / 2;
+/** 横向拉宽一点，铺满宽屏的左栏 */
+const SX = 1.45;
+const R1 = 150;
+const R2 = 262;
+const R3 = 342;
+const rad = (d: number) => (d * Math.PI) / 180;
+const pos = (r: number, a: number) => ({ x: CX + r * Math.cos(rad(a)) * SX, y: CY + r * Math.sin(rad(a)) });
+const f = (n: number) => Math.round(n * 10) / 10;
+/** 从父节点沿它的方向长出去再弯向子节点，像树枝 */
+const branch = (rp: number, ap: number, rc: number, ac: number) => {
+  const p = pos(rp, ap);
+  const c = pos(rc, ac);
+  const k = pos((rp + rc) / 2 + 6, ap);
+  return `M${f(p.x)} ${f(p.y)} Q${f(k.x)} ${f(k.y)} ${f(c.x)} ${f(c.y)}`;
+};
+
+// 固定的伪随机数，让末梢长短有一点参差
+let seed = 11;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+const needs = t.needs.map((name, i) => {
+  // 三支朝左、三支朝右，没有一支正对上下，角色名横着排开不打架
+  const a = [-55, 0, 55, 125, 180, 235][i];
+  const p = pos(R1, a);
+  const roles = t.roles.map((role, j) => {
+    const a2 = a + (j - (t.roles.length - 1) / 2) * 9.5;
+    const p2 = pos(R2, a2);
+    const n = (i + j) % 3 === 0 ? 3 : 2;
+    const leaves = Array.from({ length: n }, (_, k) => {
+      const a3 = a2 + (k - (n - 1) / 2) * 3.4;
+      const r3 = R3 + (rnd() - 0.5) * 26;
+      return { ...pos(r3, a3), d: branch(R2, a2, r3, a3) };
+    });
+    const lp = pos(R2 + 36, a2);
+    return { role, short: t.roleShort[j], lx: lp.x, ly: lp.y, a: a2, ...p2, d: branch(R1, a, R2, a2), leaves };
+  });
+  const cos = Math.cos(rad(a));
+  return { name, a, ...p, d: branch(0, a, R1, a), roles, cos, w: [...name].reduce((w, c) => w + (/[ -~]/.test(c) ? 12 : 24), 36) };
+});
+const reads = needs.map((n) => `${n.name}：一个${t.boss}，带着${t.roles.join('、')}`);
+---
+
+<section class="slide t-slide bjteam" data-slide data-notes={t.notes} aria-labelledby="bjteam-title">
+  <header class="t-head">
+    <p class="no">{t.no}</p>
+    <h2 id="bjteam-title">{t.title}</h2>
+  </header>
+
+  <div class="body t-body t-steps" data-stepper style={`--n: ${t.steps.length}`}>
+    <ol class="line" role="tablist" aria-label={t.title}>
+      {
+        t.steps.map((s, i) => (
+          <li>
+            <button type="button" role="tab" data-step aria-selected={i === 0 ? 'true' : 'false'}>
+              <i aria-hidden="true">{i + 1}</i>
+              <span>{s.tab}</span>
+            </button>
+          </li>
+        ))
+      }
+    </ol>
+
+    <div class="main">
+      <div class="stage">
+        <svg class="org" viewBox={`0 0 ${W} ${H}`} role="group" aria-label={t.fig} data-org data-focus="0">
+          <defs>
+            <radialGradient id="bjteam-halo">
+              <stop offset="0" stop-color="var(--accent)" stop-opacity="0.16" />
+              <stop offset="1" stop-color="var(--accent)" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+
+          <g class="cam">
+          <circle class="halo" cx={CX} cy={CY} r="330" fill="url(#bjteam-halo)" />
+
+          {/* 线在下，点在上；每一支都带 data-b，指到哪一支就亮哪一支 */}
+          <g class="edges">
+            {needs.map((n, i) => (
+              <g data-b={i}>
+                {n.roles.map((r, j) =>
+                  r.leaves.map((l, k) => <path class="e lv3" d={l.d} pathLength="1" style={`--d:${i * 0.09 + j * 0.05 + k * 0.03}`} />),
+                )}
+                {n.roles.map((r, j) => (
+                  <path class="e lv2" id={`bjteam-e${i}-${j}`} d={r.d} pathLength="1" style={`--d:${i * 0.1 + j * 0.05}`} />
+                ))}
+                <path class="e lv1" id={`bjteam-e${i}`} d={n.d} pathLength="1" style={`--d:${i * 0.09}`} />
+              </g>
+            ))}
+          </g>
+
+          {/* 来回跑的小点：往外是派活，往回是交活 */}
+          <g class="pulses" aria-hidden="true">
+            {needs.map((n, i) => (
+              <g data-b={i}>
+                <circle class="pu lv1" r="4.5">
+                  <animateMotion dur={`${2.2 + (i % 3) * 0.4}s`} begin={`${i * 0.37}s`} repeatCount="indefinite">
+                    <mpath href={`#bjteam-e${i}`} />
+                  </animateMotion>
+                </circle>
+                <circle class="pu lv1 back" r="4">
+                  <animateMotion dur={`${2.6 + (i % 2) * 0.5}s`} begin={`${1.1 + i * 0.29}s`} repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear">
+                    <mpath href={`#bjteam-e${i}`} />
+                  </animateMotion>
+                </circle>
+                {n.roles.map((_, j) => (
+                  <circle class={`pu lv2${(i + j) % 2 ? ' back' : ''}`} r="3.5">
+                    <animateMotion
+                      dur={`${1.6 + ((i * 5 + j) % 4) * 0.35}s`}
+                      begin={`${((i * 5 + j) * 0.23) % 2.4}s`}
+                      repeatCount="indefinite"
+                      {...((i + j) % 2 ? { keyPoints: '1;0', keyTimes: '0;1', calcMode: 'linear' } : {})}
+                    >
+                      <mpath href={`#bjteam-e${i}-${j}`} />
+                    </animateMotion>
+                  </circle>
+                ))}
+              </g>
+            ))}
+          </g>
+
+          <g class="nodes">
+            {needs.map((n, i) => (
+              <g data-b={i}>
+                {n.roles.map((r, j) => (
+                  <>
+                    {r.leaves.map((l, k) => (
+                      <circle class="n3 lv3" cx={f(l.x)} cy={f(l.y)} r="7" style={`--d:${0.25 + i * 0.09 + j * 0.05 + k * 0.03}`} />
+                    ))}
+                    <g class="n2 lv2" style={`--d:${0.2 + i * 0.1 + j * 0.05}`}>
+                      <circle cx={f(r.x)} cy={f(r.y)} r="9" />
+<text x={f(r.lx)} y={f(r.ly + 9)} text-anchor="middle">
+                        {r.short}
+                      </text>
+                    </g>
+                  </>
+                ))}
+              </g>
+            ))}
+
+            {needs.map((n, i) => (
+              <g
+                class="n1 lv1"
+                data-b={i}
+                data-need={i}
+                data-read={reads[i]}
+                tabindex="0"
+                role="button"
+                aria-label={reads[i]}
+                style={`--d:${0.15 + i * 0.09}`}
+              >
+                <rect x={f(n.x - n.w / 2)} y={f(n.y - 23)} width={n.w} height="46" rx="23" />
+                <text class="nm" x={f(n.x)} y={f(n.y + 8)} text-anchor="middle">{n.name}</text>
+                <text class="boss" x={f(n.x)} y={f(Math.sin(rad(n.a)) > 0.1 ? n.y + 52 : n.y - 34)} text-anchor="middle">{t.boss}</text>
+              </g>
+            ))}
+
+            <g class="me">
+              <circle class="ring" cx={CX} cy={CY} r="62" />
+              <circle class="core" cx={CX} cy={CY} r="52" />
+              <text class="nm serif" x={CX} y={CY + 13} text-anchor="middle">{t.me}</text>
+              <text class="sub" x={CX} y={CY + 92} text-anchor="middle">{t.meSub}</text>
+            </g>
+          </g>
+          </g>
+        </svg>
+        <p class="out" data-org-out data-hint={t.hint}>{t.hint}</p>
+        <p class="legend">{t.legend}</p>
+      </div>
+
+      <div class="side">
+        {
+          t.steps.map((s, i) => (
+            <div class="sp" data-pane={String(i)} hidden={i !== 0}>
+              <h3>{s.h}</h3>
+              <p class="plain">{s.p}</p>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  // 指一个需求（悬停、聚焦、点按）就亮它那一支，图下写出它带着哪些角色
+  document.querySelectorAll<SVGSVGElement>('[data-org]').forEach((svg) => {
+    const out = svg.parentElement?.querySelector<HTMLElement>('[data-org-out]');
+    const needs = [...svg.querySelectorAll<SVGGElement>('[data-need]')];
+    const pick = (el: SVGGElement) => {
+      svg.dataset.focus = el.dataset.need;
+      if (out) {
+        out.textContent = el.dataset.read || '';
+        out.classList.add('on');
+      }
+    };
+    needs.forEach((el) => {
+      el.addEventListener('pointerenter', () => pick(el));
+      el.addEventListener('focus', () => pick(el));
+      el.addEventListener('click', () => pick(el));
+    });
+    svg.addEventListener('pointerleave', () => {
+      if (out) {
+        out.textContent = out.dataset.hint || '';
+        out.classList.remove('on');
+      }
+    });
+  });
+</script>
+
+<style>
+  .stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .org {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 64vh;
+    overflow: visible;
+  }
+
+  .out {
+    margin: 0;
+    min-height: 1.5em;
+    font-size: clamp(14px, 1.15vw, 20px);
+    color: var(--ink-3);
+    text-align: center;
+    transition: color 0.2s;
+  }
+
+  [data-at='0'] .out {
+    visibility: hidden;
+  }
+
+  .out.on {
+    color: var(--accent-ink);
+  }
+
+  /* 镜头：开始时凑近，团队越长越大，镜头一步步拉远 */
+  .cam {
+    transform-box: view-box;
+    transform-origin: 600px 380px;
+    transform: scale(1.8);
+    transition: transform 1.1s var(--ease);
+  }
+
+  [data-at='1'] .cam {
+    transform: scale(1.6);
+  }
+
+  [data-at='2'] .cam {
+    transform: scale(1.2);
+  }
+
+  [data-at='3'] .cam {
+    transform: none;
+  }
+
+  /* ---------- 中心：我 ---------- */
+  .me .core {
+    fill: var(--accent);
+  }
+
+  .me .ring {
+    fill: none;
+    stroke: var(--accent);
+    stroke-opacity: 0.35;
+    stroke-width: 2;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: breathe 3.2s ease-in-out infinite;
+  }
+
+  .me .nm {
+    fill: var(--bg);
+    font-size: 40px;
+    font-weight: 600;
+  }
+
+  .me .sub {
+    fill: var(--accent-ink);
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    opacity: 0;
+    transition: opacity 0.5s var(--ease) 0.9s;
+  }
+
+  @keyframes breathe {
+    50% {
+      transform: scale(1.12);
+      stroke-opacity: 0.1;
+    }
+  }
+
+  .halo {
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: scale(0.4);
+    pointer-events: none;
+    transition: opacity 1s var(--ease), transform 1.2s var(--ease);
+  }
+
+  /* ---------- 线 ---------- */
+  .e {
+    fill: none;
+    stroke: var(--line-2);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    opacity: 0;
+    transition:
+      stroke-dashoffset 0.7s var(--ease) calc(var(--d) * 1s),
+      opacity 0.1s linear calc(var(--d) * 1s),
+      stroke 0.3s,
+      stroke-width 0.3s;
+  }
+
+  .e.lv1 {
+    stroke-width: 2.4;
+  }
+
+  .e.lv3 {
+    stroke-width: 1.1;
+  }
+
+  /* ---------- 点 ---------- */
+  .n1,
+  .n2,
+  .n3 {
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: scale(0.2);
+    pointer-events: none;
+    transition:
+      opacity 0.45s var(--ease) calc(var(--d) * 1s),
+      transform 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) calc(var(--d) * 1s);
+  }
+
+  .n1 rect {
+    fill: var(--card);
+    stroke: var(--accent);
+    stroke-width: 2;
+    transition: fill 0.25s, stroke-width 0.25s;
+  }
+
+  .n1 .nm {
+    fill: var(--ink);
+    font-size: 26px;
+    font-weight: 600;
+  }
+
+  .n1 .boss {
+    fill: var(--accent-ink);
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+  }
+
+  .n1 {
+    cursor: pointer;
+    outline: none;
+  }
+
+  .n1:focus-visible rect {
+    stroke-width: 4;
+  }
+
+  .n2 circle {
+    fill: var(--bg);
+    stroke: var(--accent);
+    stroke-width: 2;
+    transition: fill 0.25s;
+  }
+
+  .n2 text {
+    fill: var(--ink);
+    font-size: 26px;
+    font-weight: 600;
+    paint-order: stroke;
+    stroke: var(--bg);
+    stroke-width: 6px;
+    stroke-linejoin: round;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .n3 {
+    fill: var(--accent);
+    fill-opacity: 0.55;
+  }
+
+  .pu {
+    fill: var(--accent);
+    opacity: 0;
+    transition: opacity 0.4s 0.8s;
+  }
+
+  /* 往回交活的点淡一些，仍是陶土红，不加第二种颜色 */
+  .pu.back {
+    fill: var(--accent-ink);
+    fill-opacity: 0.45;
+  }
+
+  /* ---------- 一步步长出来：data-at 是当前第几步（从 0 数） ---------- */
+  [data-at='1'] .lv1,
+  [data-at='2'] .lv1,
+  [data-at='3'] .lv1,
+  [data-at='2'] .lv2,
+  [data-at='3'] .lv2,
+  [data-at='3'] .lv3 {
+    opacity: 1;
+    transform: none;
+    stroke-dashoffset: 0;
+    pointer-events: auto;
+  }
+
+  [data-at='1'] .pu.lv1,
+  [data-at='2'] .pu.lv1,
+  [data-at='3'] .pu.lv1,
+  [data-at='2'] .pu.lv2,
+  [data-at='3'] .pu.lv2 {
+    opacity: 0.85;
+  }
+
+  [data-at='3'] .halo {
+    opacity: 1;
+    transform: none;
+  }
+
+  [data-at='3'] .me .sub {
+    opacity: 1;
+  }
+
+  /* 选中的那一支：线变红、角色名显出来；其余几支淡一点 */
+  .org [data-b] {
+    transition: opacity 0.3s;
+  }
+
+  [data-at='2'] .nodes > [data-b]:not(.n1),
+  [data-at='3'] .nodes > [data-b]:not(.n1) {
+    opacity: calc(0.55 + var(--on, 0) * 0.45);
+  }
+
+  /* 每一支选中时的样子；六支各写一遍，免得在运行时拼样式 */
+  .org[data-focus='0'] [data-b='0'],
+  .org[data-focus='1'] [data-b='1'],
+  .org[data-focus='2'] [data-b='2'],
+  .org[data-focus='3'] [data-b='3'],
+  .org[data-focus='4'] [data-b='4'],
+  .org[data-focus='5'] [data-b='5'] {
+    --on: 1;
+  }
+
+  .org [data-b] .e {
+    stroke: color-mix(in srgb, var(--accent) calc(var(--on, 0) * 70%), var(--line-2));
+    stroke-width: calc(1.4px + var(--on, 0) * 0.8px);
+  }
+
+  .org [data-b] .e.lv1 {
+    stroke-width: calc(2.2px + var(--on, 0) * 1px);
+  }
+
+  .org [data-b] .n2 text {
+    opacity: var(--on, 0);
+  }
+
+  .org [data-b] .n2 circle {
+    fill: color-mix(in srgb, var(--accent) calc(var(--on, 0) * 100%), var(--bg));
+  }
+
+  .org .n1[data-b] rect {
+    fill: color-mix(in srgb, var(--accent) calc(var(--on, 0) * 10%), var(--card));
+  }
+
+  .legend {
+    display: none;
+  }
+
+  @media (max-width: 900px) {
+    .org {
+      max-height: none;
+    }
+    .legend {
+      display: block;
+      margin: 4px 0 0;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--ink-2);
+      text-align: center;
+    }
+    .bjteam .t-steps .line {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pu {
+      display: none;
+    }
+    .me .ring {
+      animation: none;
+    }
+    .cam,
+    .e,
+    .n1,
+    .n2,
+    .n3,
+    .halo {
+      transition-duration: 0.01s !important;
+      transition-delay: 0s !important;
+    }
+  }
+</style>
