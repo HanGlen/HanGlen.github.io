@@ -9,7 +9,14 @@ const e = talkBj.end;
   <div class="body t-body">
     <p class="no">{e.no}</p>
     <h2 id="bjend-title" class="serif">{e.title}</h2>
-    <p class="say serif">{e.say}</p>
+    <p class="say serif">{e.say.split(/(?<=。)/).map((t) => <span>{t}</span>)}</p>
+    <div class="proof">
+      <b class="serif">{e.proof.big}</b>
+      <p>
+        {e.proof.who}，{e.proof.did}
+        <small>{e.proof.src}</small>
+      </p>
+    </div>
     <p class="next">{e.next}</p>
     <p class="who"><b class="serif">{e.name}</b><span>{e.site}</span></p>
   </div>
@@ -70,5 +77,42 @@ const e = talkBj.end;
     font-family: var(--mono);
     font-size: clamp(18px, 1.7vw, 32px);
     color: var(--ink-2);
+  }
+
+  /* 只在句号处换行 */
+  .say span {
+    display: inline-block;
+  }
+
+  .proof {
+    margin: clamp(8px, 2vh, 24px) 0 0;
+    display: flex;
+    align-items: center;
+    gap: clamp(16px, 2vw, 40px);
+    padding-left: clamp(14px, 1.4vw, 24px);
+    border-left: 3px solid var(--accent);
+  }
+
+  .proof b {
+    font-size: clamp(44px, 5.4vw, 104px);
+    font-weight: 600;
+    line-height: 1;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .proof p {
+    margin: 0;
+    max-width: 24em;
+    font-size: clamp(18px, 1.7vw, 32px);
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+
+  .proof small {
+    display: block;
+    margin-top: 6px;
+    font-size: clamp(12px, 0.85vw, 15px);
+    color: var(--ink-3);
   }
 </style>
