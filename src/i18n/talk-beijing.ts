@@ -92,7 +92,7 @@ export const talkBj = {
       },
       {
         id: 'hw',
-        when: '2021 起',
+        when: '大厂',
         org: '华为',
         what: '后端开发（华为 OD）',
         big: '',
@@ -108,7 +108,7 @@ export const talkBj = {
       },
       {
         id: 'byd',
-        when: '2025.07 – 2026.07',
+        when: '大厂',
         org: '比亚迪',
         what: '高级系统开发工程师',
         big: '百万级',
