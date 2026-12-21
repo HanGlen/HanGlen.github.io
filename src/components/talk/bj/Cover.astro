@@ -537,32 +537,28 @@ const titleLines = c.title.split('\n').map((l) => l.replace(/\*/g, ''));
       main.agents.push({ path: curve(P0, tg, (rnd() - 0.5) * 0.5), ok: rnd() < 0.42, d0: rnd(), d1: rnd() * 0.3, sp: 0.75 + rnd() * 0.25 });
     }
     for (let i = 0; i < 10; i++) main.flags.push((i / 10) * Math.PI * 2 + 0.2);
-    // 后来的几支队伍，散在山谷里
-    const teams: Team[] = (
-      [
-        [0.3, -0.05, 0.27],
-        [2.1, 1.0, 0.33],
-        [0.98, -0.52, 0.31],
-        [1.9, 0.05, 0.35],
-        [1.55, -0.75, 0.3],
-        [2.65, 0.45, 0.32],
-      ] as [number, number, number][]
-    ).map(([x, z, r], k) => {
-      const tm: Team = { c: [x, z], r, ph: k * 1.9 + 0.4, agents: [], flags: [], delay: k * 0.09 + rnd() * 0.04 };
-      const n = 6 + Math.floor(rnd() * 3);
-      for (let i = 0; i < n; i++) {
-        const th = (i / n) * Math.PI * 2 + rnd() * 0.6;
-        tm.agents.push({ path: curve([x, z], loopPt([x, z], r * (0.4 + rnd() * 0.45), tm.ph, th), (rnd() - 0.5) * 0.6, 14), ok: rnd() < 0.5, d0: rnd(), d1: rnd() * 0.3, sp: 0.75 + rnd() * 0.25 });
+    // 第 6 幕：还是那一个圈，从小丘推到整片山谷。新派出去的 AI 都从人站的丘顶出发
+    const C6: V2 = [1.3, 0.5];
+    const R6 = 1.25;
+    const big: Agent[] = [];
+    for (let i = 0; i < 34; i++) {
+      let tg: V2 = TOP;
+      for (let k = 0; k < 12; k++) {
+        tg = loopPt(C6, R6 * (0.3 + rnd() * 0.62), main.ph, (i / 34) * Math.PI * 2 + rnd() * 0.5);
+        if (!inside(tg, C4, R4, main.ph, 1.08)) break;
       }
-      for (let i = 0; i < 6; i++) tm.flags.push((i / 6) * Math.PI * 2 + rnd());
-      return tm;
-    });
-    // 最后一幕：从小丘和各队出发上山的路
-    const routes = [TOP, ...teams.map((tm) => tm.c)].map((from, k) => {
-      const mid: V2 = [mix(from[0], SUM[0], 0.55) + (rnd() - 0.5) * 0.5, mix(from[1], SUM[1], 0.55) + (rnd() - 0.5) * 0.2];
-      const a = curve(from as V2, mid, (rnd() - 0.5) * 0.5, 30);
+      big.push({ path: curve(TOP, tg, (rnd() - 0.5) * 0.45, 26), ok: rnd() < 0.5, d0: rnd(), d1: rnd() * 0.3, sp: 0.75 + rnd() * 0.25 });
+    }
+    const bigFlags = Array.from({ length: 9 }, (_, i) => (i / 9) * Math.PI * 2 + 0.55);
+    // 圈里几个淡淡的人影：分出去带队的帮手
+    const ghosts: V2[] = [0.5, 1.9, 3.1, 4.3, 5.4].map((th) => loopPt(C6, R6 * 0.6, main.ph, th));
+    // 最后一幕：一大群 AI 从山脚各处往山顶爬
+    const routes = Array.from({ length: 15 }, (_, k) => {
+      const from: V2 = k === 0 ? TOP : [SUM[0] + (k / 14 - 0.5) * 3.0 + (rnd() - 0.5) * 0.2, SUM[1] + 1.25 + rnd() * 0.5];
+      const mid: V2 = [mix(from[0], SUM[0], 0.6) + (rnd() - 0.5) * 0.45, mix(from[1], SUM[1], 0.6) + (rnd() - 0.5) * 0.15];
+      const a = curve(from, mid, (rnd() - 0.5) * 0.4, 30);
       const b = curve(mid, SUM, (rnd() - 0.5) * 0.3, 40);
-      return { path: [...a, ...b.slice(1)], delay: k * 0.05, n: 4 + Math.floor(rnd() * 3), off: rnd() };
+      return { path: [...a, ...b.slice(1)], delay: rnd() * 0.18, n: 5 + Math.floor(rnd() * 3), off: rnd(), sp: 0.7 + rnd() * 0.6 };
     });
     // 山上散落的记号：做成了、走不通
     const hillMarks = Array.from({ length: 16 }, () => {
@@ -571,7 +567,10 @@ const titleLines = c.title.split('\n').map((l) => l.replace(/\*/g, ''));
       return { p: [SUM[0] + Math.cos(a) * d, SUM[1] + Math.abs(Math.sin(a)) * d * 0.9 + 0.05] as V2, ok: rnd() < 0.55, at: rnd() };
     });
     // 人走来的那条路
-    const walkIn = curve([-0.35, 3.0], P0, 0.14, 40);
+    // 第 2 幕 AI 先往前探一步（PA → P0），人再跟上去
+    const PA: V2 = [P0[0] - 0.24, P0[1] + 0.13];
+    const walkIn = curve([-0.35, 3.0], PA, 0.06, 40);
+    const one = curve(PA, P0, 0.05, 10);
 
     // ---------- 相机 ----------
     // 每一幕一个机位：看哪儿（x, y, z）、多远、水平转角、俯角
@@ -582,7 +581,7 @@ const titleLines = c.title.split('\n').map((l) => l.replace(/\*/g, ''));
       { tx: P0[0] + 0.2, ty: 0.08, tz: P0[1] - 0.2, d: 2.6, yaw: 0.06, pit: 0.32, ox: 0.4 },
       { tx: C4[0], ty: 0.04, tz: C4[1], d: 4.0, yaw: 0.16, pit: 0.6, ox: 0.5 },
       { tx: TOP[0], ty: 0.14, tz: TOP[1], d: 2.0, yaw: -0.36, pit: 0.4, ox: 0.4 },
-      { tx: 1.3, ty: 0.05, tz: 0.25, d: 5.4, yaw: 0.2, pit: 0.5, ox: 0.52 },
+      { tx: C6[0], ty: 0.05, tz: C6[1] - 0.05, d: 5.7, yaw: 0.14, pit: 0.52, ox: 0.47 },
       { tx: SUM[0] + 0.1, ty: 0.52, tz: -0.55, d: 5.3, yaw: 0.02, pit: 0.2, ox: 0.4 },
     ];
 
@@ -922,7 +921,7 @@ const titleLines = c.title.split('\n').map((l) => l.replace(/\*/g, ''));
       ctx.fill();
       ctx.globalAlpha = 1;
     }
-    function drawPerson(p: V2, a: number, big = 1) {
+    function drawPerson(p: V2, a: number, big = 1, spy = 0) {
       const q = spot(p, 0);
       if (!q || a <= 0.01) return;
       const s = Math.max(30 * K, 0.105 * q[3]) * big;
@@ -952,6 +951,25 @@ const titleLines = c.title.split('\n').map((l) => l.replace(/\*/g, ''));
       ctx.beginPath();
       ctx.arc(x, y - s * 0.9, s * 0.078, 0, Math.PI * 2);
       ctx.fill();
+      if (spy > 0.01) {
+        // 抬起的手臂和一支望远镜
+        const k = easeOut(spy);
+        ctx.strokeStyle = col.ink;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = s * 0.05;
+        ctx.beginPath();
+        ctx.moveTo(x + s * 0.1, y - s * 0.72);
+        ctx.lineTo(x + s * 0.2, y - mix(0.6, 0.74, k) * s);
+        ctx.lineTo(x + s * 0.17, y - mix(0.62, 0.9, k) * s);
+        ctx.stroke();
+        ctx.globalAlpha = a * k;
+        ctx.lineWidth = s * 0.055;
+        ctx.beginPath();
+        ctx.moveTo(x + s * 0.07, y - s * 0.91);
+        ctx.lineTo(x + s * 0.34, y - s * 0.97);
+        ctx.stroke();
+      }
       ctx.globalAlpha = 1;
     }
     function dotted(c: Curve, u0: number, u1: number, color: string, a: number, w = 1.6) {
@@ -983,6 +1001,12 @@ const titleLines = c.title.split('\n').map((l) => l.replace(/\*/g, ''));
       ground(pts, 0, 1, 0.003);
       ctx.globalAlpha = 1;
     }
+    const bigAt = (t: number) => ease(seg(t, 5.08, 5.95));
+    const scopeNow = (t: number) => {
+      const b = scopeAt(expandAt(t));
+      const g = bigAt(t);
+      return { c: [mix(b.c[0], C6[0], g), mix(b.c[1], C6[1], g)] as V2, r: mix(b.r, R6, g) };
+    };
     function scopeLoop(tm: Team, c: V2, r: number, drawn: number, a: number) {
       if (a <= 0.01 || r <= 0.01) return;
       const pts: Curve = [];
@@ -994,22 +1018,6 @@ const titleLines = c.title.split('\n').map((l) => l.replace(/\*/g, ''));
       ground(pts, 0, drawn, 0.003);
       ctx.globalAlpha = 1;
     }
-    // 一支队伍：g 是它自己的进度 0–1（出发 → 走到头 → 留下记号）
-    function drawTeam(tm: Team, c: V2, r: number, g: number, time: number, skipFirst: boolean) {
-      tm.agents.forEach((ag, i) => {
-        if (skipFirst && i === 0) return;
-        const u = ease(seg(g, ag.d1 * 0.25, 0.55 + ag.d1 * 0.25 + 0.3 * ag.sp));
-        const arrived = seg(u, 0.95, 1);
-        dotted(ag.path, 0, u, col.accent, 0.62 * (ag.ok ? 1 : 1 - arrived * 0.45), 1.5);
-        const end = along(ag.path, 1);
-        if (arrived > 0) drawMark(ag.ok ? [end[0] + 0.02, end[1] - 0.012] : end, ag.ok, arrived);
-        // 走不通的 AI 留下 × 就退场，做成的停在 ✓ 旁边
-        const alive = ag.ok ? 1 : 1 - arrived;
-        if (u > 0.001) drawAgent(along(ag.path, u), alive, Math.sin(time * 2.2 + i * 1.7));
-      });
-      tm.flags.forEach((th, i) => drawFlag(loopPt(c, r, tm.ph, th), seg(g, 0.3 + i * 0.05, 0.5 + i * 0.05)));
-    }
-
     function drawOverlay(t: number, time: number) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
@@ -1020,36 +1028,42 @@ const titleLines = c.title.split('\n').map((l) => l.replace(/\*/g, ''));
       const uIn = mix(0.86, 1, ease(seg(t, 0.1, 0.95)));
       dotted(walkIn, 0, uIn, col.ink2, 0.7 * (1 - seg(t, 5.4, 6)), 1.7);
       const climb = ease(seg(t, 4.3, 4.96));
-      const me: V2 = t < 4.3 ? along(walkIn, uIn) : along(win, climb);
+      const follow = ease(seg(t, 1.58, 1.98));
+      const me: V2 = t < 1.58 ? along(walkIn, uIn) : t < 4.3 ? along(one, follow) : along(win, climb);
 
-      // —— 第 2 幕：一个 AI，走一步，做成一件小事 ——
-      const one: Curve = curve(P0, [P0[0] + 0.15, P0[1] - 0.07], 0.2, 8);
-      const oneGo = easeOut(seg(t, 1.35, 1.75));
-      const oneA = seg(t, 1.12, 1.3) * (1 - seg(t, 2.05, 2.3));
-      dotted(one, 0, oneGo, col.accent, 0.7 * oneA);
-      drawMark([P0[0] + 0.18, P0[1] - 0.1], true, seg(t, 1.72, 1.92) * (1 - seg(t, 2.05, 2.35)));
-      drawAgent(along(one, oneGo), oneA, Math.sin(time * 2.2));
+      // —— 第 2 幕：一个 AI 先探一步，做成了，人跟着走过去 ——
+      const oneGo = easeOut(seg(t, 1.2, 1.55));
+      const oneA = seg(t, 1.05, 1.2) * (1 - seg(t, 2.05, 2.3));
+      dotted(one, follow, oneGo, col.accent, 0.75 * oneA);
+      dotted(one, 0, follow, col.ink2, 0.7 * (1 - seg(t, 5.4, 6)), 1.7);
+      drawMark([P0[0] + 0.075, P0[1] - 0.075], true, seg(t, 1.5, 1.66) * (1 - seg(t, 2.05, 2.35)));
+      // AI 到了以后在前头一点等人
+      const lead: V2 = [P0[0] + 0.13 * follow, P0[1] - 0.05 * follow];
+      const oneP = along(one, oneGo);
+      drawAgent([oneP[0] + (lead[0] - P0[0]), oneP[1] + (lead[1] - P0[1])], oneA, Math.sin(time * 2.2));
 
       // —— 第 3–4 幕：范围一圈圈往外长，AI 顶着边往外走 ——
       const E = expandAt(t);
-      const { c, r } = scopeAt(E);
-      const fade56 = 1 - seg(t, 6.05, 6.5) * 0.35;
+      const G = bigAt(t);
+      const { c, r } = scopeNow(t);
+      // 最后一幕不要圈：圈和旗子收掉，留下的记号淡一点
+      const loopA = 1 - seg(t, 6.05, 6.45);
+      const fade56 = 1 - seg(t, 6.05, 6.5) * 0.45;
       if (E > 0) {
         // 长的时候拖三道余波
         for (let k = 1; k <= 3; k++) {
-          const Ek = expandAt(t - 0.11 * k);
-          const sk = scopeAt(Ek);
-          ring(main, sk.c, sk.r, clamp((E - Ek) * 9) * (0.42 - 0.1 * k), col.ink2);
+          const sk = scopeNow(t - 0.11 * k);
+          ring(main, sk.c, sk.r, clamp((r - sk.r) * 7) * (0.42 - 0.1 * k) * loopA, col.ink2);
         }
         // 停下来以后，每隔几秒从人脚下荡一圈到边上
         if (!reduce && t < 6.2) {
-          const still = 1 - clamp((E - expandAt(t - 0.2)) * 20);
+          const still = 1 - clamp((r - scopeNow(t - 0.2).r) * 14);
           for (let k = 0; k < 2; k++) {
             const f = (time * 0.22 + k * 0.5) % 1;
-            ring(main, [mix(me[0], c[0], f), mix(me[1], c[1], f)], r * f, still * Math.sin(Math.PI * f) * 0.26 * fade56, col.accent);
+            ring(main, [mix(me[0], c[0], f), mix(me[1], c[1], f)], r * f, still * Math.sin(Math.PI * f) * 0.26 * loopA, col.accent);
           }
         }
-        scopeLoop(main, c, r * (reduce ? 1 : 1 + 0.004 * Math.sin(time * 1.3)), 1, seg(E, 0, 0.08) * fade56);
+        scopeLoop(main, c, r * (reduce ? 1 : 1 + 0.004 * Math.sin(time * 1.3)), 1, seg(E, 0, 0.08) * loopA);
       }
       main.agents.forEach((ag, i) => {
         const born = seg(t, 2.12 + ag.d0 * 0.3, 2.3 + ag.d0 * 0.3);
@@ -1106,50 +1120,63 @@ const titleLines = c.title.split('\n').map((l) => l.replace(/\*/g, ''));
         }
         drawAgent(at, born * (ag.ok ? 1 : 1 - arrived) * fade56, Math.sin(time * 2.2 + i * 1.7));
       });
-      main.flags.forEach((th, i) => drawFlag(loopPt(c, r, main.ph, th), seg(E, 0.45 + i * 0.03, 0.6 + i * 0.03) * fade56));
+      main.flags.forEach((th, i) => drawFlag(loopPt(c, r, main.ph, th), seg(E, 0.45 + i * 0.03, 0.6 + i * 0.03) * loopA));
+      bigFlags.forEach((th, i) => drawFlag(loopPt(c, r, main.ph, th), seg(G, 0.35 + i * 0.05, 0.5 + i * 0.05) * loopA));
 
-      // —— 第 6 幕：更多队伍 ——
-      teams.forEach((tm) => {
-        const g = seg(t, 5.12 + tm.delay, 5.95 + tm.delay * 0.5);
-        if (g <= 0) return;
-        const rr = tm.r * ease(seg(g, 0, 0.8));
-        for (let k = 1; k <= 2; k++) ring(tm, tm.c, tm.r * ease(seg(g - 0.07 * k, 0, 0.8)), clamp((rr - tm.r * ease(seg(g - 0.07 * k, 0, 0.8))) * 14) * 0.3, col.ink2);
-        if (!reduce && g >= 1 && t < 6.2) {
-          const f = (time * 0.2 + tm.ph) % 1;
-          ring(tm, tm.c, rr * f, Math.sin(Math.PI * f) * 0.22, col.accent);
-        }
-        scopeLoop(tm, tm.c, rr, 1, seg(g, 0, 0.15));
-        drawTeam(tm, tm.c, rr, g, time, false);
-      });
+      // —— 第 6 幕：圈推到整片山谷，新一批 AI 从丘顶出发，顶着边往外走 ——
+      if (G > 0) {
+        big.forEach((ag, i) => {
+          const born = seg(G, ag.d0 * 0.2, ag.d0 * 0.2 + 0.08);
+          if (born <= 0) return;
+          let u = Math.pow(seg(G, 0.02 + ag.d1 * 0.2, 0.42 + ag.d1 * 0.2 + 0.5 * ag.sp), 0.9);
+          const mg = mix(0.62 + 0.3 * ag.d0, 0.98, seg(G, 0.75, 0.98));
+          if (!inside(along(ag.path, u), c, r, main.ph, mg)) {
+            let lo = 0;
+            let hi = u;
+            for (let k = 0; k < 9; k++) {
+              const m = (lo + hi) / 2;
+              if (inside(along(ag.path, m), c, r, main.ph, mg)) lo = m;
+              else hi = m;
+            }
+            u = lo;
+          }
+          const arrived = seg(u, 0.965, 1);
+          dotted(ag.path, 0, u, col.accent, 0.55 * (ag.ok ? 1 : 1 - arrived * 0.5) * fade56, 1.4);
+          const end = along(ag.path, 1);
+          if (arrived > 0) drawMark(ag.ok ? [end[0] + 0.03, end[1] - 0.02] : end, ag.ok, arrived * fade56);
+          const wob = reduce ? 0 : 0.01;
+          const here = along(ag.path, u);
+          drawAgent([here[0] + Math.cos(time * 1.7 + i * 2.4) * wob, here[1] + Math.sin(time * 1.3 + i * 1.1) * wob], born * (ag.ok ? 1 : 1 - arrived) * fade56, Math.sin(time * 2.2 + i * 1.7));
+        });
+        ghosts.forEach((p, i) => drawPerson(p, seg(G, 0.45 + i * 0.08, 0.7 + i * 0.08) * 0.42 * (1 - seg(t, 6.5, 6.9) * 0.4), 0.85));
+      }
 
-      // —— 第 7 幕：一条条路上山 ——
+      // —— 第 8 幕：没有圈了，一大群 AI 沿着一条条路往山顶爬，爬个不停 ——
       routes.forEach((rt, k) => {
-        const g = ease(seg(t, 6.1 + rt.delay, 6.9));
+        const g = ease(seg(t, 6.08 + rt.delay, 6.92));
         if (g <= 0) return;
-        dotted(rt.path, 0, g, col.accent, 0.8, 1.7);
+        dotted(rt.path, 0, g, col.accent, 0.7, 1.6);
         for (let i = 0; i < rt.n; i++) {
-          // AI 沿路往上，到了终幕还在路上慢慢挪
-          const u = g * ((i + 0.6 + 0.25 * Math.sin(time * 0.5 + i + k)) / rt.n);
-          drawAgent(along(rt.path, u * 0.96), seg(g, 0.05, 0.2), Math.sin(time * 2.2 + i * 2.1 + k));
+          const u = reduce ? (i + 0.5) / rt.n : ((i + rt.off) / rt.n + time * 0.016 * rt.sp) % 1;
+          if (u > g) continue;
+          // 起点冒出来，快到顶时淡掉，循环往复
+          const a = seg(u, 0, 0.06) * (1 - seg(u, 0.93, 1));
+          drawAgent(along(rt.path, u), a, Math.sin(time * 2.2 + i * 2.1 + k));
         }
-        for (let i = 1; i <= 3; i++) drawFlag(along(rt.path, i * 0.24), seg(g, i * 0.24, i * 0.24 + 0.08));
       });
       hillMarks.forEach((m) => drawMark(m.p, m.ok, seg(t, 6.3 + m.at * 0.5, 6.45 + m.at * 0.5)));
       drawFlag(SUM, seg(t, 6.85, 7), true);
 
-      drawPerson(me, 1);
+      // 上了丘顶，举起望远镜往山上看
+      drawPerson(me, 1, 1, seg(t, 4.97, 5.25));
     }
 
     function setReveal(t: number) {
       revBuf.fill(0);
       const put = (i: number, x: number, z: number, r: number, a: number) => revBuf.set([x, z, r, a], i * 4);
       const E = expandAt(t);
-      const sc = scopeAt(E);
+      const sc = scopeNow(t);
       put(0, sc.c[0], sc.c[1], sc.r * 1.04, seg(E, 0, 0.15));
-      teams.forEach((tm, k) => {
-        const g = seg(t, 5.12 + tm.delay, 5.95 + tm.delay * 0.5);
-        put(k + 1, tm.c[0], tm.c[1], tm.r * ease(seg(g, 0, 0.8)) * 1.05, seg(g, 0, 0.2));
-      });
       // 最后一幕整座山都被探明
       const m = ease(seg(t, 6.15, 6.95));
       put(7, SUM[0], mix(0.2, SUM[1], 0.75), 0.4 + 2.5 * m, m * 0.8);
