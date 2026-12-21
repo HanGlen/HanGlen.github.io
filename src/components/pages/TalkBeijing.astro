@@ -24,7 +24,7 @@ import { talkBj } from '../../i18n/talk-beijing';
 </Deck>
 
 <script>
-  // 细讲：每个案例藏着几句细节。鼠标移到案例上、点「细讲」或按 D 显示
+  // 细讲：每个案例藏着几句细节，默认收起。点「细讲」或按 D 展开，再点收起
   const toggle = (box: Element | null, on?: boolean) => {
     if (!box) return;
     const open = box.classList.toggle('open', on);
@@ -43,16 +43,12 @@ import { talkBj } from '../../i18n/talk-beijing';
 </script>
 
 <style is:global>
-  /* 细讲层：平时只有一个小按钮，位置一直留着，显示时不挤动别的东西 */
-  [data-more] {
-    margin-top: clamp(8px, 1.4vh, 18px);
-  }
-
+  /* 细讲层：默认收起，只剩一个小按钮；点按钮或按 D 才展开，再点收起 */
   [data-more] .more-btn {
     display: inline-flex;
     align-items: center;
-    gap: 0.4em;
-    padding: 0.3em 0.9em;
+    gap: 0.5em;
+    padding: 0.35em 1em;
     border: 1px solid var(--line-2);
     border-radius: var(--r-pill);
     background: transparent;
@@ -60,13 +56,19 @@ import { talkBj } from '../../i18n/talk-beijing';
     font: inherit;
     font-size: clamp(14px, 1.1vw, 20px);
     cursor: pointer;
-    transition: border-color 0.2s, color 0.2s;
+    transition: border-color 0.2s, color 0.2s, background-color 0.2s;
   }
 
   [data-more] .more-btn::after {
     content: '+';
     color: var(--accent);
     font-weight: 600;
+  }
+
+  [data-more].open .more-btn {
+    border-color: var(--accent);
+    color: var(--accent-ink);
+    background: var(--accent-soft);
   }
 
   [data-more].open .more-btn::after {
@@ -79,23 +81,32 @@ import { talkBj } from '../../i18n/talk-beijing';
     color: var(--accent-ink);
   }
 
+  [data-more] > :not(.more-btn) {
+    margin-top: clamp(10px, 1.8vh, 20px);
+    max-width: 40em;
+    animation: more-in 0.3s var(--ease) both;
+  }
+
+  @keyframes more-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+
   [data-more] ul {
     list-style: none;
-    margin: clamp(10px, 1.6vh, 18px) 0 0;
     padding: 0;
+    margin-bottom: 0;
     display: flex;
     flex-direction: column;
     gap: clamp(6px, 1vh, 12px);
-    max-width: 46em;
-    opacity: 0;
-    transform: translateY(6px);
-    transition: opacity 0.3s var(--ease), transform 0.3s var(--ease);
   }
 
   [data-more] li {
     position: relative;
     padding-left: 1.1em;
-    font-size: clamp(16px, 1.3vw, 25px);
+    font-size: clamp(15px, 1.15vw, 22px);
     line-height: 1.4;
     color: var(--ink);
   }
@@ -111,28 +122,21 @@ import { talkBj } from '../../i18n/talk-beijing';
     background: var(--accent);
   }
 
-  [data-more].open ul,
-  [data-more]:hover ul,
-  [data-pane]:hover [data-more] ul,
-  [data-more]:focus-within ul {
-    opacity: 1;
-    transform: none;
+  @media (min-width: 901px) {
+    [data-more]:not(.open) > :not(.more-btn) {
+      display: none;
+    }
   }
 
   @media (max-width: 900px) {
     [data-more] .more-btn {
       display: none;
     }
-    [data-more] ul {
-      opacity: 1;
-      transform: none;
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    [data-more] ul {
-      transition: none;
-      transform: none;
+    [data-more] > :not(.more-btn) {
+      animation: none;
     }
   }
 </style>

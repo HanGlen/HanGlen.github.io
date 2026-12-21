@@ -61,7 +61,7 @@ const curve = 'curve' in b ? b.curve : null;
             </p>
             <p class={`big serif${it.big.length > 8 ? ' long' : ''}`}>{it.big}</p>
             <p class="k">{it.k}</p>
-            <div class="more" data-more>
+            <div class="more co-more" data-more>
               <button type="button" class="more-btn" data-more-btn aria-expanded="false">{b.moreK}</button>
               <ul>{it.more.map((m) => <li>{m}</li>)}</ul>
             </div>
@@ -148,6 +148,16 @@ const curve = 'curve' in b ? b.curve : null;
                 ))}
               </ul>
             )}
+            {it.fig.kind === 'bars' && (
+              <>
+                {it.fig.list.map((r) => (
+                  <div class={`sp${r.on ? ' on' : ''}`}>
+                    <span style={`--w:${(r.n / Math.max(...it.fig.list.map((x) => x.n))) * 100}%`} />
+                    <p>{r.label}</p>
+                  </div>
+                ))}
+              </>
+            )}
             {it.fig.kind === 'span' && (
               <>
                 <div class="sp">
@@ -213,6 +223,10 @@ const curve = 'curve' in b ? b.curve : null;
     color: var(--accent);
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
+  }
+
+  .co-more {
+    margin-top: clamp(16px, 3vh, 36px);
   }
 
   .big.long {
@@ -294,15 +308,17 @@ const curve = 'curve' in b ? b.curve : null;
     background: var(--accent);
   }
 
+  .bars .sp span,
   .span .sp span {
     display: block;
     width: var(--w);
-    min-width: 6px;
+    min-width: 4px;
     height: clamp(28px, 5vh, 56px);
     border-radius: 4px;
     background: var(--off);
   }
 
+  .bars .sp.on span,
   .span .sp.on span {
     background: var(--accent);
   }
