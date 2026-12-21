@@ -1,7 +1,7 @@
 ---
 /**
  * 北京分享 03 最会用 AI 的公司：分步页，一步一家公司，一屏一个大数加一张按真实比例画的小图。
- * 图的四种画法：cells（人 × 月的格子）、dots（一个点 = 100）、share（几份里占几份）、span（两段时间）。
+ * 图的画法：trend（时间横轴的折线，03 用）、pond（荷塘）、cells（人 × 月的格子）、dots、share、span、bars、chips、facts。
  * 各家口径不同，一家一个数，不互相比。细节在讲者备注，出处在页脚。
  */
 import { talkBj } from '../../../i18n/talk-beijing';
@@ -20,14 +20,44 @@ const order = (() => {
   let seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   // 从左下角连成一片往外铺，边缘带一点参差
-  const idx = range(POND).map((i) => ({ i, r: Math.hypot(i % 30, 15 - Math.floor(i / 30)) + rnd() * 2.4 }));
+  const idx = range(POND).map((i) => ({ i, r: Math.hypot(i % 30, 15 - Math.floor(i / 30)) + rnd() * 1.1 }));
   idx.sort((x, y) => x.r - y.r);
   const rank = new Array<number>(POND);
   idx.forEach((o, k) => (rank[o.i] = k));
   return rank;
 })();
 const pond = 'pond' in b ? b.pond : null;
-const curve = 'curve' in b ? b.curve : null;
+
+/** 折线图：横轴是真实时间，纵轴线性，所以指数增长画出来就是「贴地走，最后竖起来」 */
+interface Pt { t: string; v: number; label: string; at: string; show?: boolean; on?: boolean }
+interface LineFig { kind: 'trend'; from: string; to: string; max: number; yk: string; pts: readonly Pt[]; straight?: boolean; dated?: boolean; ref?: { v: number; label: string } }
+const W = 560, H = 330, L = 26, R = 534, T = 46, B = 286;
+const mon = (t: string) => +t.slice(0, 4) * 12 + (+t.slice(5, 7) - 1);
+const chart = (f: LineFig) => {
+  const m0 = mon(f.from), m1 = mon(f.to);
+  const X = (t: string) => L + ((mon(t) - m0) / (m1 - m0)) * (R - L);
+  const Y = (v: number) => B - (v / f.max) * (B - T);
+  const p = f.pts.map((q) => ({ ...q, x: X(q.t), y: Y(q.v) }));
+  // 单调三次插值（Fritsch–Carlson）：线过每个点，中间不会鼓包
+  const n = p.length;
+  const d = p.slice(0, -1).map((q, i) => (p[i + 1].y - q.y) / (p[i + 1].x - q.x));
+  const m = p.map((_, i) => (i === 0 ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2));
+  for (let i = 0; i < n - 1; i++) {
+    if (d[i] === 0) { m[i] = m[i + 1] = 0; continue; }
+    const a = m[i] / d[i], c = m[i + 1] / d[i], h = Math.hypot(a, c);
+    if (h > 3) { m[i] = (3 * a * d[i]) / h; m[i + 1] = (3 * c * d[i]) / h; }
+  }
+  let path = `M${p[0].x.toFixed(1)} ${p[0].y.toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = (p[i + 1].x - p[i].x) / 3;
+    if (f.straight) { path += ` L${p[i + 1].x.toFixed(1)} ${p[i + 1].y.toFixed(1)}`; continue; }
+    path += ` C${(p[i].x + h).toFixed(1)} ${(p[i].y + m[i] * h).toFixed(1)} ${(p[i + 1].x - h).toFixed(1)} ${(p[i + 1].y - m[i + 1] * h).toFixed(1)} ${p[i + 1].x.toFixed(1)} ${p[i + 1].y.toFixed(1)}`;
+  }
+  const y0 = +f.from.slice(0, 4), y1 = +f.to.slice(0, 4);
+  const years = range(y1 - y0 + 1).map((k) => y0 + k).filter((y) => mon(`${y}-01`) >= m0 && mon(`${y}-01`) <= m1).map((y) => ({ y, x: X(`${y}-01`) }));
+  const area = `${path} L${p[n - 1].x.toFixed(1)} ${B} L${p[0].x.toFixed(1)} ${B} Z`;
+  return { p, path, area, years, ref: f.ref ? { ...f.ref, y: Y(f.ref.v) } : null };
+};
 ---
 
 <section class="slide t-slide bjco" data-slide data-notes={b.notes + ' ' + b.items.map((it) => `【${it.tab}】${it.more.join('；')}`).join(' ')} aria-labelledby={tid}>
@@ -112,26 +142,39 @@ const curve = 'curve' in b ? b.curve : null;
                 <p>{pond.cap}</p>
               </div>
             )}
-            {it.fig.kind === 'curve' && curve && (
-              <figure class="curvebox">
-                <svg viewBox="0 0 520 300" role="img" aria-label={curve.cap}>
-                  <line class="ax" x1="40" y1="260" x2="500" y2="260" />
-                  <line class="ax" x1="40" y1="20" x2="40" y2="260" />
-                  <path class="ln" d="M40 252 L120 251 L200 252 L280 250 L340 247 L380 236 L410 190 L440 100 L470 52 L500 40" />
-                  {[
-                    [40, 252], [120, 251], [200, 252], [280, 250], [340, 247],
-                  ].map(([x, y]) => <circle class="pt" cx={x} cy={y} r="6" />)}
-                  {[
-                    [410, 190], [440, 100], [470, 52], [500, 40],
-                  ].map(([x, y]) => <circle class="pt on" cx={x} cy={y} r="7" />)}
-                  <text class="lb" x="150" y="232">{curve.flat}</text>
-                  <text class="lb on" x="424" y="96" text-anchor="end">{curve.jump}</text>
-                  <text class="axl" x="500" y="288" text-anchor="end">{curve.x} →</text>
-                  <text class="axl" x="48" y="30">{curve.y}</text>
-                </svg>
-                <figcaption>{curve.cap}</figcaption>
-              </figure>
-            )}
+            {it.fig.kind === 'trend' && (() => {
+              const c = chart(it.fig as LineFig);
+              return (
+                <div class={`linebox${(it.fig as LineFig).dated ? ' dated' : ''}`}>
+                  <p class="yk">{it.fig.yk}</p>
+                  <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+                    <line class="ax" x1={L} y1={B} x2={R} y2={B} />
+                    {c.years.map((y) => (
+                      <>
+                        <line class="tk" x1={y.x} y1={B} x2={y.x} y2={B + 6} />
+                        <text class="axl" x={y.x} y={B + 26} text-anchor="middle">{y.y}</text>
+                      </>
+                    ))}
+                    {c.ref && (
+                      <>
+                        <line class="rf" x1={L} y1={c.ref.y} x2={R} y2={c.ref.y} />
+                        <text class="rfl" x={R} y={c.ref.y - 10} text-anchor="end">{c.ref.label}</text>
+                      </>
+                    )}
+                    <path class="ar" d={c.area} />
+                    <path class="ln" d={c.path} pathLength="1" />
+                    {c.p.map((q, k) => (
+                      <g class={`p${q.on ? ' on' : ''}${q.show || q.on ? ' show' : ''}`} tabindex="0" role="img" aria-label={`${q.at}：${q.label}`} style={`--d:${((q.x - L) / (R - L)).toFixed(2)}`}>
+                        <circle class="hit" cx={q.x} cy={q.y} r="18" />
+                        <circle class="pt" cx={q.x} cy={q.y} r={q.on ? 8 : q.show ? 5.5 : 3.5} />
+                        <text class="lb" x={q.x - (q.on ? 14 : 7)} y={q.y - (q.on ? 14 : 9)} text-anchor="end">{q.label}</text>
+                        <text class="at" x={q.x - (q.on ? 14 : 7)} y={q.y - (q.on ? 46 : 29)} text-anchor="end">{q.at}</text>
+                      </g>
+                    ))}
+                  </svg>
+                </div>
+              );
+            })()}
             {it.fig.kind === 'chips' && (
               <>
                 <ul class="chiplist">{it.fig.list.map((c) => <li>{c}</li>)}</ul>
@@ -397,25 +440,52 @@ const curve = 'curve' in b ? b.curve : null;
     gap: clamp(8px, 1.4vh, 16px);
   }
 
-  .curvebox {
+  .linebox {
     margin: 0;
+    width: 100%;
+    max-width: 110vh;
+    margin-inline: auto;
   }
 
-  .curvebox svg {
+  .linebox .yk {
+    margin: 0;
+    font-size: clamp(15px, 1.25vw, 24px);
+    color: var(--ink-2);
+  }
+
+  .linebox svg {
+    display: block;
     width: 100%;
     height: auto;
     overflow: visible;
   }
 
-  .curvebox figcaption {
-    margin-top: 8px;
-    font-size: clamp(13px, 0.95vw, 16px);
-    color: var(--ink-3);
-  }
-
-  .ax {
+  .ax,
+  .tk {
     stroke: var(--line-2);
     stroke-width: 1.5;
+  }
+
+  .axl {
+    font-size: 15px;
+    fill: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rf {
+    stroke: var(--ink-3);
+    stroke-width: 1.5;
+    stroke-dasharray: 5 6;
+  }
+
+  .rfl {
+    font-size: 15px;
+    fill: var(--ink-2);
+  }
+
+  /* 折线图要大一点才看得出「竖起来」，这一步把宽的一栏让给图 */
+  .co:has(.fig.trend) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
   }
 
   .ln {
@@ -424,30 +494,111 @@ const curve = 'curve' in b ? b.curve : null;
     stroke-width: 4;
     stroke-linejoin: round;
     stroke-linecap: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+
+  .ar {
+    fill: var(--accent);
+    opacity: 0.08;
+  }
+
+  .p {
+    outline: none;
+    cursor: default;
+  }
+
+  .hit {
+    fill: transparent;
   }
 
   .pt {
-    fill: var(--ink-3);
+    fill: var(--bg);
+    stroke: var(--accent);
+    stroke-width: 2.5;
   }
 
-  .pt.on {
+  .p.on .pt {
     fill: var(--accent);
   }
 
   .lb {
-    font-size: 20px;
+    font-size: 17px;
     font-weight: 600;
-    fill: var(--ink-3);
+    fill: var(--ink);
+    paint-order: stroke;
+    stroke: var(--bg);
+    stroke-width: 5;
+    stroke-linejoin: round;
+    font-variant-numeric: tabular-nums;
   }
 
-  .lb.on {
+  .p.on .lb {
+    font-size: 30px;
     fill: var(--accent-ink);
-    font-size: 24px;
   }
 
-  .axl {
-    font-size: 15px;
+  .at {
+    font-size: 14px;
     fill: var(--ink-3);
+    paint-order: stroke;
+    stroke: var(--bg);
+    stroke-width: 5;
+    stroke-linejoin: round;
+  }
+
+  /* 平时只标几个关键点；悬停或聚焦时显示这个点的读数和日期 */
+  .p:not(.show) .lb,
+  .p:not(.on) .at {
+    opacity: 0;
+  }
+
+  .dated .p.show .at {
+    opacity: 1;
+  }
+
+  .p:hover .lb,
+  .p:hover .at,
+  .p:focus-visible .lb,
+  .p:focus-visible .at {
+    opacity: 1;
+  }
+
+  .p:hover .pt,
+  .p:focus-visible .pt {
+    fill: var(--accent);
+    stroke-width: 5;
+  }
+
+  /* 进到这一步时，线从左画到右，点跟着线出现 */
+  @media (prefers-reduced-motion: no-preference) {
+    .ln {
+      animation: bjco-draw 2.2s cubic-bezier(0.5, 0, 0.3, 1) both;
+    }
+    .ar {
+      animation: bjco-fade 0.8s 1.9s both;
+    }
+    .p {
+      animation: bjco-pop 0.4s calc(var(--d) * 2s + 0.1s) both;
+    }
+  }
+
+  @keyframes bjco-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+
+  @keyframes bjco-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes bjco-pop {
+    from {
+      opacity: 0;
+    }
   }
 
   .chiplist,
@@ -506,7 +657,8 @@ const curve = 'curve' in b ? b.curve : null;
   }
 
   @media (max-width: 900px) {
-    .co {
+    .co,
+    .co:has(.fig.trend) {
       grid-template-columns: 1fr;
     }
     .dots .dots {

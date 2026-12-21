@@ -79,6 +79,23 @@ const extras = (l: (typeof L)[number]) => l.after.filter((r) => !l.before.some((
               ))}
             </figure>
           )}
+          {l.art === 'cols' && l.cols && (
+            <figure class="shot art cols" style={`--max:${Math.max(...l.cols.list)}`}>
+              <figcaption class="hbcap">{l.cols.cap}</figcaption>
+              <div class="colbox" role="img" aria-label={`${l.cols.cap}：${l.cols.from}到${l.cols.to}，${l.cols.list.join('、')}`}>
+                {l.cols.list.map((v, k, arr) => (
+                  <span class={k === arr.length - 1 ? 'on' : undefined} style={`--v:${v}`} title={String(v)}>
+                    <b>{v}</b>
+                    <i />
+                  </span>
+                ))}
+              </div>
+              <p class="colx">
+                <span>{l.cols.from}</span>
+                <span>{l.cols.to}</span>
+              </p>
+            </figure>
+          )}
           {l.art === 'lattice' && (
             <figure class="shot art">
               <svg viewBox="0 0 400 300" role="img" aria-label={p.lattice.cap}>
@@ -112,6 +129,17 @@ const extras = (l: (typeof L)[number]) => l.after.filter((r) => !l.before.some((
                   <span>{l.hero.b.k}</span>
                 </p>
               </div>
+            )}
+            {l.line && (
+              <ol class="tline">
+                {l.line.map((t, k, arr) => (
+                  <li class={k === arr.length - 1 ? 'on' : undefined}>
+                    <span class="when">{t.when}</span>
+                    <b class="serif">{t.big}</b>
+                    <p>{t.note}</p>
+                  </li>
+                ))}
+              </ol>
             )}
             {l.feats && (
               <ul class="feats">
@@ -433,6 +461,142 @@ const extras = (l: (typeof L)[number]) => l.after.filter((r) => !l.before.some((
     font-size: clamp(22px, 2.2vw, 42px);
     line-height: 1.6;
     color: var(--accent);
+  }
+
+  /* 按月的柱子：同一把尺子，最后一根标红，悬停看每月的数 */
+  .cols {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(8px, 1.4vh, 16px);
+  }
+
+  .colbox {
+    display: flex;
+    align-items: flex-end;
+    gap: clamp(3px, 0.5vw, 10px);
+    height: clamp(220px, 46vh, 520px);
+    border-bottom: 1.5px solid var(--line-2);
+  }
+
+  .colbox span {
+    flex: 1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .colbox i {
+    width: 100%;
+    height: calc(var(--v) / var(--max) * 88%);
+    min-height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: var(--line-2);
+  }
+
+  .colbox b {
+    font-size: clamp(11px, 0.85vw, 16px);
+    font-weight: 500;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .colbox .on i {
+    background: var(--accent);
+  }
+
+  .colbox .on b {
+    font-family: var(--serif);
+    font-size: clamp(22px, 2.2vw, 44px);
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .colx {
+    margin: 0;
+    display: flex;
+    justify-content: space-between;
+    font-size: clamp(13px, 1vw, 18px);
+    color: var(--ink-3);
+  }
+
+  /* 时间线：一年里的五件事，从左到右，最后一件标红 */
+  .tline {
+    list-style: none;
+    margin: clamp(20px, 4vh, 48px) 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    border-top: 2px solid var(--line-2);
+  }
+
+  .tline li {
+    position: relative;
+    padding: clamp(18px, 3vh, 32px) clamp(12px, 1.4vw, 28px) 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(6px, 1vh, 12px);
+  }
+
+  .tline li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: -8px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 2.5px solid var(--ink-3);
+    box-sizing: border-box;
+  }
+
+  .tline li.on::before {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .tline .when {
+    font-size: clamp(15px, 1.25vw, 24px);
+    color: var(--ink-3);
+  }
+
+  .tline b {
+    font-size: clamp(26px, 2.7vw, 52px);
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .tline li.on b {
+    color: var(--accent);
+  }
+
+  .tline p {
+    margin: 0;
+    font-size: clamp(15px, 1.25vw, 24px);
+    line-height: 1.4;
+    color: var(--ink-2);
+  }
+
+  @media (max-width: 900px) {
+    .tline {
+      grid-template-columns: 1fr;
+      border-top: 0;
+      border-left: 2px solid var(--line-2);
+      padding-left: 20px;
+      gap: 20px;
+    }
+    .tline li {
+      padding: 0;
+    }
+    .tline li::before {
+      left: -28px;
+      top: 4px;
+    }
   }
 
   .feats {
